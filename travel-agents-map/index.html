@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפת סוכני נסיעות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* layout: חיפוש ושליטה למעלה, מפה בצד אחד, רשימת סוכנים מקובצת לפי עיר בצד השני */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --ink:#0f1f33; --muted:#5d6b7d; --line:#e1e6ed;
+  --accent:#0b6e8a; --accent-soft:#e1f1f6; --onaccent:#ffffff; --good:#1c8a54; --warn:#b7791f;
+  --font:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1622; --surface:#142233; --ink:#e8eef5; --muted:#92a3b6; --line:#243649;
+  --accent:#4fc0dc; --accent-soft:#16384a; --onaccent:#06222c; --good:#4cc98a; --warn:#e0a94a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0c1622; --surface:#142233; --ink:#e8eef5; --muted:#92a3b6; --line:#243649;
+  --accent:#4fc0dc; --accent-soft:#16384a; --onaccent:#06222c; --good:#4cc98a; --warn:#e0a94a; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:16px 24px;max-width:1240px;margin:0 auto}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent);display:grid;place-items:center;flex:none}
+.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.3px}
+.top small{display:block;color:var(--muted);font-size:13px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:20px;padding:0 24px 28px;max-width:1240px;margin:0 auto}
+@media (max-width:860px){.main{grid-template-columns:1fr;padding:0 16px 24px}.top{padding:14px 16px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.maphead{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{position:relative;flex:1 1 220px}
+.search input{width:100%;height:44px;padding:0 44px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px}
+.search svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:9px;padding:7px 12px;font-size:13.5px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(15,31,51,.14);font-weight:600}
+.mapwrap{padding:10px;background:var(--bg)}
+.stage{position:relative;width:min(100%,calc(78vh*var(--ar,.4242)));margin:0 auto;border-radius:12px;overflow:hidden}
+.stage[data-mode="clean"]{background:#d4e6f2}
+.stage[data-mode="sat"]{background:#0b2a4a}
+.stage canvas{position:absolute;left:0;top:0;max-width:none}
+.stage canvas[hidden]{display:none}
+#map{position:relative;display:block;width:100%;height:auto}
+@media (max-width:860px){.stage{width:100%}}
+.shade{fill:rgba(250,251,252,.7)}
+.border{fill:none;stroke:rgba(15,31,51,.4);stroke-linejoin:round}
+.sealabel{fill:#6b8ba3;letter-spacing:3px;font-style:italic;font-family:var(--font)}
+.stage[data-mode="sat"] .shade{fill:rgba(6,14,26,.28)}
+.stage[data-mode="sat"] .border{stroke:rgba(255,255,255,.75)}
+.stage[data-mode="sat"] .sealabel{fill:#d6edf6;opacity:.85}
+.city{cursor:pointer}
+.city .dot{fill:var(--accent);stroke:#fff;filter:drop-shadow(0 1px 3px rgba(15,31,51,.4));transition:fill .15s}
+.city .num{fill:var(--onaccent);font-family:var(--font);font-weight:800;text-anchor:middle;pointer-events:none}
+.city .lbl{font-family:var(--font);font-weight:600;fill:#0f1f33;paint-order:stroke;stroke:rgba(255,255,255,.92);stroke-linejoin:round;pointer-events:none}
+.stage[data-mode="sat"] .city .lbl{fill:#fff;stroke:rgba(0,0,0,.72)}
+.city:hover .dot,.city:focus-visible .dot{fill:#0f1f33}
+.city.dim{opacity:.22}
+.city.sel .dot{fill:#0f1f33}
+.city.sel .num{fill:#fff}
+.city.sel .lbl{font-weight:800}
+.pulse{fill:none;stroke:#0f1f33;stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.city.sel .pulse{animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+.tip{position:absolute;pointer-events:none;background:#0f1f33;color:#fff;font-size:12.5px;padding:5px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-140%);opacity:0;transition:opacity .1s}
+.tip.on{opacity:1}
+
+.panel{display:flex;flex-direction:column;max-height:calc(100vh - 100px);position:sticky;top:16px;align-self:start}
+@media (max-width:860px){.panel{position:static;max-height:none}.list{max-height:70vh}}
+.phead{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.back{display:none;align-items:center;gap:6px;border:0;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:6px 14px 6px 12px;font-size:13.5px;font-weight:600;cursor:pointer;margin-bottom:10px}
+.back.on{display:inline-flex}
+.eyebrow{font-size:13px;color:var(--muted)}
+.phead h2{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.4px}
+.list{overflow-y:auto;padding:0 12px 12px}
+.ghead{position:sticky;top:0;z-index:1;display:flex;width:calc(100% + 24px);margin:0 -12px;align-items:center;justify-content:space-between;padding:12px 20px 8px;background:var(--surface);border:0;cursor:pointer;text-align:start}
+.ghead b{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.ghead b svg{color:var(--accent)}
+.ghead span{font-size:12.5px;color:var(--muted);background:var(--bg);border-radius:999px;padding:2px 10px}
+.ghead:hover b{color:var(--accent)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid transparent}
+.row+.row{margin-top:2px}
+.row:hover{background:var(--bg)}
+.row.hl{background:var(--accent-soft);border-color:var(--accent)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px}
+.info{flex:1;min-width:0}
+.info strong{display:block;font-size:15.5px;font-weight:600}
+.sub{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sub i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.sub i.busy{background:var(--warn)}
+.tel{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:6px;flex:none}
+.ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--accent);background:var(--surface);text-decoration:none}
+.ic:hover{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.empty{padding:32px 12px;text-align:center;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);padding:10px 20px;border-top:1px solid var(--line);background:var(--bg)}
+</style>
+<header class="top">
+  <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+  <div><h1>מפת סוכני נסיעות</h1><small>מצאו סוכן נסיעות לפי עיר</small></div>
+</header>
+<main class="main">
+  <section class="card" aria-label="מפת ישראל">
+    <div class="maphead">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="חיפוש סוכן, עיר או סוג חופשה" aria-label="חיפוש סוכן או עיר" autocomplete="off">
+      </div>
+      <div class="seg" id="zoombar" role="group" aria-label="אזור במפה">
+        <button data-z="all" aria-pressed="true">כל הארץ</button>
+        <button data-z="north" aria-pressed="false">צפון</button>
+        <button data-z="center" aria-pressed="false">מרכז</button>
+        <button data-z="south" aria-pressed="false">דרום</button>
+      </div>
+      <div class="seg" id="modebar" role="group" aria-label="סגנון מפה">
+        <button data-m="clean" aria-pressed="true">מפה</button>
+        <button data-m="sat" aria-pressed="false">לווין</button>
+      </div>
+    </div>
+    <div class="mapwrap">
+      <div class="stage" id="stage" data-mode="clean">
+        <svg id="map" viewBox="0 0 420 990" role="group" aria-label="ערים על המפה" direction="ltr"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="card panel" aria-live="polite">
+    <div class="phead">
+      <button class="back" id="back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>כל הסוכנים</button>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="cityName">כל הסוכנים</h2>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="note">נתוני הדגמה בלבד. השמות והטלפונים הם דוגמאות לסקיצה.</div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  // עיר: שם, קו רוחב, קו אורך, משקל (כמות סוכנים), צד התווית (l/r)
+  var CITIES=[
+    ['קריית שמונה',33.21,35.57,3,'l'],['צפת',32.96,35.50,3,'r'],['נהריה',33.01,35.12,4,'l'],
+    ['חיפה',32.79,34.99,9,'l'],['טבריה',32.79,35.53,3,'r'],['נצרת',32.70,35.30,4,'r'],['עפולה',32.61,35.29,3,'r'],
+    ['חדרה',32.43,34.92,5,'l'],['נתניה',32.33,34.86,6,'l'],['כפר סבא',32.18,34.91,5,'r'],['הרצליה',32.16,34.84,6,'l'],
+    ['תל אביב-יפו',32.08,34.78,14,'l'],['פתח תקווה',32.09,34.89,8,'r'],['ראשון לציון',31.97,34.80,8,'l'],
+    ['מודיעין',31.90,35.01,4,'r'],['ירושלים',31.77,35.21,12,'r'],['אשדוד',31.80,34.65,6,'l'],['אשקלון',31.67,34.57,4,'l'],
+    ['באר שבע',31.25,34.79,7,'l'],['ערד',31.26,35.21,2,'r'],['דימונה',31.07,35.03,2,'r'],
+    ['מצפה רמון',30.61,34.80,2,'r'],['אילת',29.56,34.95,3,'r']
+  ];
+  var OUTLINE=[[35.10,33.09],[35.00,32.95],[34.95,32.82],[34.90,32.60],[34.85,32.40],[34.80,32.10],[34.74,31.95],[34.65,31.80],[34.55,31.66],[34.27,31.22],[34.45,30.80],[34.60,30.15],[34.78,29.80],[34.90,29.50],[35.00,29.60],[35.02,30.00],[35.15,30.45],[35.22,30.90],[35.40,31.20],[35.45,31.50],[35.52,31.75],[35.55,32.10],[35.55,32.50],[35.57,32.70],[35.62,32.88],[35.65,33.00],[35.82,32.98],[35.85,33.25],[35.75,33.33],[35.62,33.27],[35.35,33.08]];
+  var ZERO_LON=34.1,TOP_LAT=33.4,KX=93*2.2,KY=111*2.2,PADX=12,PADY=14;
+  function px(lon){return PADX+(lon-ZERO_LON)*KX}
+  function py(lat){return PADY+(TOP_LAT-lat)*KY}
+  var COAST=[[30.0,33.0],[31.0,33.8],[31.10,34.05],[31.22,34.27],[31.50,34.43],[31.67,34.54],[31.80,34.63],[31.95,34.73],[32.05,34.755],[32.17,34.79],[32.33,34.83],[32.45,34.86],[32.60,34.90],[32.75,34.945],[32.79,34.965],[32.85,35.0],[32.92,35.05],[33.01,35.085],[33.09,35.10],[33.27,35.20],[33.6,35.37],[34,35.5]];
+  var RIFT=[[29.4,34.93],[30.0,35.18],[31.0,35.40],[31.8,35.52],[32.5,35.57],[33.0,35.62],[33.5,35.65]];
+  var SPINE=[[30.7,34.85],[31.0,34.9],[31.3,35.0],[31.7,35.15],[32.1,35.2],[32.5,35.2],[32.9,35.35],[33.3,35.45],[33.6,35.55]];
+  var EGB=[[29.4,34.90],[31.22,34.27]];
+  OUTLINE=COAST.filter(function(c){return c[0]>=31.22&&c[0]<=33.09}).reverse().map(function(c){return [c[1],c[0]]}).concat(OUTLINE.slice(10));
+
+  var FIRST=['דני','מיכל','יוסי','נועה','אורי','שרית','אבי','רונית','עומר','ליאור','תמר','גיל','הדס','אלון','מאיה','רן','יעל','שחר','דנה','איתי','סיגל','עידו','נטע','קובי'];
+  var LAST=['כהן','לוי','מזרחי','פרידמן','ביטון','אברהם','דהן','אזולאי','שפירא','גולן','חדד','רוזן','בן דוד','אשכנזי','פרץ','מלכה','קרמר','סער'];
+  var SPEC=['טיסות','חבילות נופש','שייט','טיולים מאורגנים'];
+  function hash(n){n=(n^61)^(n>>>16);n+=n<<3;n^=n>>>4;n=Math.imul(n,0x27d4eb2d);n^=n>>>15;return n>>>0}
+
+  var data=CITIES.map(function(c,ci){
+    var list=[];
+    for(var i=0;i<c[3];i++){
+      var s=hash(ci*97+i*31+7);
+      var f=FIRST[s%FIRST.length],l=LAST[hash(s)%LAST.length];
+      list.push({
+        name:f+' '+l, spec:SPEC[hash(s+3)%SPEC.length],
+        tel:'05'+(hash(s+5)%6+0)+'-'+String(1000000+hash(s+9)%8999999),
+        rate:(4.2+(hash(s+11)%80)/100).toFixed(1),
+        years:2+hash(s+13)%17, free:hash(s+15)%3!==0,
+        langs:['עברית'].concat(['אנגלית','רוסית','ערבית','צרפתית'].filter(function(_,k){return hash(s+20+k)%3===0})),
+        clients:40+hash(s+30)%160, reviews:20+hash(s+31)%180
+      });
+    }
+    return {name:c[0],lat:c[1],lon:c[2],n:c[3],side:c[4],agents:list};
+  });
+
+  var svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
+  function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+
+  var pts=OUTLINE.map(function(p){return px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1)}).join(' ');
+  el('path',{d:'M0 0H420V990H0Z M'+pts.split(' ').join(' L')+'Z','fill-rule':'evenodd','class':'shade'},svg);
+  var border=el('polygon',{points:pts,'class':'border'},svg);
+  var sea=el('text',{x:62,y:py(32.25),'class':'sealabel','text-anchor':'middle'},svg);sea.textContent='הים התיכון';
+  var sea2=el('text',{x:px(35.6),y:py(31.4),'class':'sealabel','text-anchor':'start'},svg);sea2.textContent='ים המלח';
+  var mx=Math.max.apply(null,data.map(function(d){return d.n}));
+  function rad(n){return 5+Math.sqrt(n/mx)*11}
+
+  var stage=document.getElementById('stage'),tipEl=document.getElementById('tip'),listEl=document.getElementById('list');
+  var VB={x:0,y:0,w:420,h:990},cur=-1,hl=null,term='',mode='clean',anim=0,tiles={};
+  var PRESETS={all:[0,0,420,990],north:[150,20,235,255],center:[94,234,204,232],south:[40,453,260,537]};
+  var ORDER=['center','north','south','all'];
+  var CROWD=['הרצליה','כפר סבא','פתח תקווה','ראשון לציון','מודיעין','אשקלון','נתניה','עפולה'];
+
+  var nodes=[];
+  data.forEach(function(d,i){
+    var g=el('g',{'class':'city',tabindex:0,role:'button'},svg),x=px(d.lon),y=py(d.lat);
+    g._p=el('circle',{cx:x,cy:y,'class':'pulse'},g);
+    g._d=el('circle',{cx:x,cy:y,'class':'dot'},g);
+    g._n=el('text',{'class':'num'},g);g._n.textContent=d.n;
+    g._t=el('text',{'class':'lbl'},g);g._t.textContent=d.name;
+    g.addEventListener('click',function(){select(i)});
+    g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i)}});
+    g.addEventListener('mouseenter',function(){tip(i)});
+    g.addEventListener('mouseleave',function(){tipEl.classList.remove('on')});
+    nodes.push(g);
+  });
+
+  function ppu(){return stage.getBoundingClientRect().width/VB.w}
+  function layout(){
+    svg.setAttribute('viewBox',VB.x+' '+VB.y+' '+VB.w+' '+VB.h);
+    stage.style.setProperty('--ar',(VB.w/VB.h).toFixed(4));
+    for(var m in tiles){var c=tiles[m];
+      c.style.width=(420/VB.w*100)+'%';c.style.height=(990/VB.h*100)+'%';
+      c.style.left=(-VB.x/VB.w*100)+'%';c.style.top=(-VB.y/VB.h*100)+'%'}
+    var u=1/ppu();
+    border.style.strokeWidth=(1.3*u)+'px';border.style.strokeDasharray=(5*u)+' '+(3*u);
+    sea.style.fontSize=(12*u)+'px';sea2.style.fontSize=(12*u)+'px';
+    nodes.forEach(function(g,i){
+      var d=data[i],sel=i===cur,r=(sel?15:13)*u,left=d.side==='l',x=px(d.lon),y=py(d.lat);
+      g._d.setAttribute('r',r);g._p.setAttribute('r',r);g._d.style.strokeWidth=(2*u)+'px';
+      g._n.setAttribute('x',x);g._n.setAttribute('y',y+4.2*u);g._n.style.fontSize=(12*u)+'px';
+      g._t.setAttribute('x',left?x-r-5*u:x+r+5*u);g._t.setAttribute('y',y+4.4*u);
+      g._t.setAttribute('text-anchor',left?'end':'start');
+      g._t.style.fontSize=(13*u)+'px';g._t.style.strokeWidth=(3.6*u)+'px';
+      g._t.style.display=(VB.w>300&&!sel&&CROWD.indexOf(d.name)>-1)?'none':'';
+      g.setAttribute('aria-label',d.name+', '+d.n+' סוכנים');
+    });
+  }
+  function goTo(name){
+    var T=PRESETS[name],f={x:VB.x,y:VB.y,w:VB.w,h:VB.h},t0=null;
+    var dur=window.matchMedia('(prefers-reduced-motion:reduce)').matches?0:600;
+    document.querySelectorAll('#zoombar button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-z')===name)});
+    cancelAnimationFrame(anim);
+    function step(ts){
+      if(t0===null)t0=ts;
+      var q=dur?Math.min(1,(ts-t0)/dur):1,e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
+      VB.x=f.x+(T[0]-f.x)*e;VB.y=f.y+(T[1]-f.y)*e;VB.w=f.w+(T[2]-f.w)*e;VB.h=f.h+(T[3]-f.h)*e;
+      layout();tipEl.classList.remove('on');
+      if(q<1)anim=requestAnimationFrame(step);
+    }
+    anim=requestAnimationFrame(step);
+  }
+  function ensureVisible(i){
+    var x=px(data[i].lon),y=py(data[i].lat);
+    function inside(T){return x>T[0]+24&&x<T[0]+T[2]-24&&y>T[1]+16&&y<T[1]+T[3]-16}
+    if(inside([VB.x,VB.y,VB.w,VB.h]))return;
+    for(var k=0;k<ORDER.length;k++){if(inside(PRESETS[ORDER[k]])){goTo(ORDER[k]);return}}
+  }
+  document.querySelectorAll('#zoombar button').forEach(function(b){b.addEventListener('click',function(){goTo(b.getAttribute('data-z'))})});
+  window.addEventListener('resize',layout);
+
+  // תמונת לווין מדומה: נוצרת בקנבס מקו החוף, גובה השטח ומשטר הגשמים
+  function renderTerrain(mode,cv){
+    var S=2.5,W=420*S,H=990*S,clean=mode==='clean';
+    cv.width=W;cv.height=H;
+    var ctx=cv.getContext('2d'),img=ctx.createImageData(W,H),D=img.data;
+    var P=new Uint8Array(512),G=new Float32Array(256),seed=20261205,i,j,t;
+    function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+    for(i=0;i<256;i++){P[i]=i;G[i]=rnd()}
+    for(i=255;i>0;i--){j=Math.floor(rnd()*(i+1));t=P[i];P[i]=P[j];P[j]=t}
+    for(i=0;i<256;i++)P[i+256]=P[i];
+    function vn(x,y){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;xi&=255;yi&=255;
+      var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=G[P[P[xi]+yi]],b=G[P[P[xi+1]+yi]],c=G[P[P[xi]+yi+1]],d=G[P[P[xi+1]+yi+1]];
+      return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+    function fbm(x,y,o){var s=0,a=.5,f=1;for(var k=0;k<o;k++){s+=a*vn(x*f,y*f);f*=2.03;a*=.5}return s/(1-Math.pow(.5,o))*.5+.0}
+    function ss(a,b,x){var q=Math.min(1,Math.max(0,(x-a)/(b-a)));return q*q*(3-2*q)}
+    function tab(T,x){if(x<=T[0][0])return T[0][1];for(var k=1;k<T.length;k++){if(x<=T[k][0]){var a=T[k-1],b=T[k];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}}return T[T.length-1][1]}
+    function mix(a,b,q){return a+(b-a)*q}
+    function elev(lon,lat){
+      var lr=tab(RIFT,lat),ls=tab(SPINE,lat),e=0,sq=function(v){return v*v};
+      e-=0.95*Math.exp(-sq((lon-lr)/0.065))*(1-ss(32.9,33.2,lat));
+      e+=0.7*Math.exp(-sq((lon-ls)/0.17))*ss(30.8,31.4,lat);
+      e+=0.62*ss(lr+0.04,lr+0.2,lon);
+      e+=0.9*Math.exp(-(sq((lon-35.8)/0.11)+sq((lat-33.38)/0.2)));
+      var dx=lon-35.02,dy=lat-32.72;
+      e+=0.45*Math.exp(-(sq((dx*0.9+dy*0.45)/0.15)+sq((-dx*0.45+dy*0.9)/0.04)));
+      e-=0.3*Math.exp(-(sq((lon-35.25)/0.16)+sq((lat-32.6)/0.035)));
+      var rn=fbm(lon*22,lat*22,3),ridged=1-Math.abs(2*rn-1),dm=ss(31.4,30.9,lat);
+      e+=dm*0.35*ridged+dm*0.25*ss(34.5,34.9,lon);
+      var be=tab(EGB,lat);e+=ss(be+0.1,be-0.15,lon)*(0.35+0.5*ss(31,29.8,lat))*(0.5+ridged);
+      e+=(fbm(lon*18,lat*18,4)-0.5)*0.5+(vn(lon*140,lat*140)-0.5)*0.03;
+      return e}
+    var E=new Float32Array(W*H),K=new Uint8Array(W*H),ix,iy,lon,lat,idx,o,d,e;
+    for(iy=0;iy<H;iy++){
+      lat=TOP_LAT-(iy/S-PADY)/KY;
+      var cl=tab(COAST,lat),lr=tab(RIFT,lat),ls=tab(SPINE,lat),be=tab(EGB,lat),gl=34.88-(29.53-lat)*0.55;
+      var dsT=(31.77-lat)/0.72,dsC=35.52-0.07*Math.min(1,Math.max(0,dsT)),dsH=(dsT>0&&dsT<1)?0.065*Math.sqrt(Math.sin(Math.PI*dsT)):0;
+      for(ix=0;ix<W;ix++){
+        lon=ZERO_LON+(ix/S-PADX)/KX;idx=iy*W+ix;o=idx*4;d=cl-lon;
+        var type=0,R,Gc,B;
+        if(lat>31.2&&d>0)type=1;
+        else if(dsH>0&&Math.abs(lon-dsC)<dsH)type=2;
+        else if(sq2((lon-35.585)/0.055)+sq2((lat-32.83)/0.095)<1)type=3;
+        else if(lat<29.535&&lon>gl&&lon<gl+0.12)type=4;
+        K[idx]=type;
+        if(type===1){
+          var q=Math.pow(ss(0,0.9,d),0.7),nv=(vn(lon*260,lat*260)-0.5)*14;
+          R=mix(66,16,q)+nv;Gc=mix(164,70,q)+nv;B=mix(172,112,q)+nv;
+        }else if(type===2){var qq=(vn(lon*90,lat*90)-0.5)*16;R=58+qq;Gc=158+qq;B=160+qq}
+        else if(type===3){var q3=(vn(lon*90,lat*90)-0.5)*10;R=26+q3;Gc=88+q3;B=132+q3}
+        else if(type===4){R=22;Gc=112;B=150}
+        else{
+          e=elev(lon,lat);E[idx]=e;
+          var west=1-ss(lr+0.02,lr+0.45,lon)*0.75,fn=fbm(lon*35,lat*35,4),fn2=fbm(lon*70,lat*70,3);
+          var r=ss(30.6,32.9,lat)*0.85*west+Math.max(e,0)*0.12*(lat>31?1:0);
+          if(lon<ls&&lat>31.3&&e<0.3)r+=0.15;
+          r+=(fn-0.5)*0.9;
+          var irr=Math.exp(-sq2((lon-lr)/0.05))*ss(31.7,32.0,lat)*(1-ss(33,33.2,lat));r+=0.55*irr;
+          if(r>0.25&&e<0.35){var fx=Math.floor(lon*130+vn(lat*40,lon*40)*2),fy=Math.floor(lat*170);
+            r+=(G[(P[fx&255]+(fy&255))&255]-0.5)*0.5*ss(0.2,0.4,r)}
+          var gr=ss(0.2,0.6,r),sr=200,sg=172,sb=128;
+          if(lon<be){sr=178;sg=148;sb=112}else if(lon>lr+0.15&&lat<32.9){sr=182;sg=162;sb=118}
+          else if(lat>31.2&&lat<31.9&&lon>35.0){sr=214;sg=198;sb=160}
+          var k2=0.85+0.3*fn2;sr*=k2;sg*=k2;sb*=k2;
+          var gR=mix(70,126,fn),gG=mix(96,142,fn),gB=mix(56,84,fn);
+          R=mix(sr,gR,gr);Gc=mix(sg,gG,gr);B=mix(sb,gB,gr);
+          var dk=ss(0.25,0.8,e)*(1-gr)*0.5;R=mix(R,120,dk);Gc=mix(Gc,98,dk);B=mix(B,78,dk);
+          if(d>-0.012){var bq=1-(-d)/0.012;if(d<=0){R=mix(R,232,bq*.7);Gc=mix(Gc,224,bq*.7);B=mix(B,200,bq*.7)}}
+          if(dsH>0&&Math.abs(lon-dsC)<dsH+0.012){R=mix(R,225,.5);Gc=mix(Gc,222,.5);B=mix(B,205,.5)}
+        }
+        if(clean){
+          if(type===1){var qc=Math.pow(ss(0,0.9,d),0.7);R=mix(212,186,qc);Gc=mix(231,215,qc);B=mix(244,235,qc)}
+          else if(type===2){R=190;Gc=225;B=228}
+          else if(type===3||type===4){R=192;Gc=219;B=240}
+          else{var tx=0.97+0.06*fn2;R=mix(243,214,gr)*tx;Gc=mix(238,231,gr)*tx;B=mix(226,216,gr)*tx}
+        }
+        D[o]=R;D[o+1]=Gc;D[o+2]=B;D[o+3]=255;
+      }
+    }
+    function sq2(v){return v*v}
+    function sq(v){return v*v}
+    for(iy=1;iy<H-1;iy++)for(ix=1;ix<W-1;ix++){
+      idx=iy*W+ix;if(K[idx])continue;
+      var sh=((E[idx+1]-E[idx-1])*0.7+(E[idx+W]-E[idx-W])*0.7)*10;
+      var f=1+Math.max(-.5,Math.min(.5,sh))*(clean?0.34:0.9);o=idx*4;
+      D[o]*=f;D[o+1]*=f;D[o+2]*=f;
+    }
+    ctx.putImageData(img,0,0);
+    if(!clean)data.forEach(function(c){
+      var cx=px(c.lon)*S,cy=py(c.lat)*S,Rr=(4+Math.sqrt(c.n/mx)*13)*S,m=2+Math.round(c.n/2);
+      for(var k=0;k<m;k++){
+        var a=rnd()*6.28,rr=rnd()*Rr*0.8,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr,r2=Rr*(0.35+rnd()*0.45);
+        var g=ctx.createRadialGradient(x,y,0,x,y,r2);
+        g.addColorStop(0,'rgba(176,168,158,.62)');g.addColorStop(.6,'rgba(160,152,142,.35)');g.addColorStop(1,'rgba(160,152,142,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r2,0,6.3);ctx.fill();
+      }
+    });
+  }
+
+  function showMode(m,btn){
+    mode=m;stage.setAttribute('data-mode',m);
+    document.querySelectorAll('#modebar button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-m')===m)});
+    function go(){
+      if(!tiles[m]){var c=document.createElement('canvas');c.setAttribute('aria-hidden','true');stage.insertBefore(c,svg);tiles[m]=c;renderTerrain(m,c);layout()}
+      for(var k in tiles)tiles[k].hidden=(k!==m);
+    }
+    if(tiles[m]){go();return}
+    if(btn)btn.textContent='טוען…';
+    setTimeout(function(){go();if(btn)btn.textContent=m==='sat'?'לווין':'מפה'},30);
+  }
+  document.querySelectorAll('#modebar button').forEach(function(b){b.addEventListener('click',function(){showMode(b.getAttribute('data-m'),b)})});
+
+  function tip(i){
+    var d=data[i],b=svg.getBoundingClientRect(),wb=stage.getBoundingClientRect(),sc=b.width/VB.w;
+    tipEl.textContent=d.name+' · '+d.n+' סוכנים';
+    tipEl.style.left=(b.left-wb.left+(px(d.lon)-VB.x)*sc)+'px';
+    tipEl.style.top=(b.top-wb.top+(py(d.lat)-VB.y)*sc-14)+'px';
+    tipEl.classList.add('on');
+  }
+
+  function initials(n){var p=n.split(' ');return p[0][0]+(p[1]?p[1][0]:'')}
+  function matchAgent(a){return a.name.indexOf(term)>-1||('סוכן נסיעות '+a.spec).indexOf(term)>-1}
+  var PIN='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  var PHONE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+  var CHAT='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/></svg>';
+
+  function sync(){
+    nodes.forEach(function(n,k){
+      var d=data[k],m=!term||d.name.indexOf(term)>-1||d.agents.some(matchAgent);
+      n.classList.toggle('dim',!m);n.classList.toggle('sel',k===cur);
+    });
+    layout();
+  }
+  function select(i,agent){
+    cur=i;hl=agent||null;sync();ensureVisible(i);render();
+  }
+  document.getElementById('back').addEventListener('click',function(){cur=-1;hl=null;sync();goTo('all');render()});
+
+  function render(){
+    var groups=[],total=0;
+    data.forEach(function(d,ci){
+      if(cur>-1&&ci!==cur)return;
+      var ags=d.agents;
+      if(cur===-1&&term&&d.name.indexOf(term)<0)ags=d.agents.filter(matchAgent);
+      if(ags.length){groups.push({ci:ci,d:d,ags:ags});total+=ags.length}
+    });
+    if(cur===-1)groups.sort(function(a,b){return a.d.name.localeCompare(b.d.name,'he')});
+    document.getElementById('back').classList.toggle('on',cur>-1);
+    document.getElementById('cityName').textContent=cur>-1?data[cur].name:(term?'תוצאות חיפוש':'כל הסוכנים');
+    document.getElementById('eyebrow').textContent=cur>-1?total+' סוכנים בעיר':
+      (term?total+' תוצאות':total+' סוכנים ב-'+groups.length+' ערים. לחצו על עיר במפה');
+    listEl.innerHTML='';
+    if(!groups.length){listEl.innerHTML='<div class="empty">לא נמצאו תוצאות. נסו שם אחר, למשל חיפה או באר שבע.</div>';return}
+    var hlEl=null;
+    groups.forEach(function(g){
+      if(cur===-1){
+        var h=document.createElement('button');h.className='ghead';
+        h.innerHTML='<b>'+PIN+'<span class="gn" style="background:none;padding:0;font-size:inherit;color:inherit"></span></b><span></span>';
+        h.querySelector('.gn').textContent=g.d.name;h.lastChild.textContent=g.ags.length+' סוכנים';
+        h.addEventListener('click',function(){select(g.ci)});
+        listEl.appendChild(h);
+      }
+      g.ags.forEach(function(a){
+        var r=document.createElement('div');r.className='row'+(a===hl?' hl':'');
+        r.innerHTML='<div class="av"></div><div class="info"><strong></strong><div class="sub"><span class="role"></span><i></i><span class="st"></span></div><div class="sub tel"></div></div><div class="acts"><a class="ic call" aria-label="התקשר">'+PHONE+'</a><a class="ic wa" target="_blank" rel="noopener" aria-label="וואטסאפ">'+CHAT+'</a></div>';
+        var hue=hash(a.name.length*131+a.name.charCodeAt(0))%360,av=r.querySelector('.av');
+        av.textContent=initials(a.name);av.style.background='hsl('+hue+',55%,89%)';av.style.color='hsl('+hue+',60%,26%)';
+        r.querySelector('strong').textContent=a.name;
+        r.querySelector('.role').textContent='סוכן נסיעות · '+a.spec;
+        r.querySelector('.sub i').className=a.free?'':'busy';
+        r.querySelector('.st').textContent=a.free?'זמין':'בפגישה';
+        r.querySelector('.tel').textContent=a.tel;
+        var num=a.tel.replace(/-/g,'');
+        r.querySelector('.call').href='tel:'+num;
+        r.querySelector('.wa').href='https://wa.me/972'+num.slice(1);
+        if(cur===-1)r.style.cursor='pointer',r.addEventListener('click',function(e){if(e.target.closest('.acts'))return;select(g.ci,a)});
+        if(a===hl)hlEl=r;
+        listEl.appendChild(r);
+      });
+    });
+    if(hlEl)hlEl.scrollIntoView({block:'center'});
+  }
+
+  document.getElementById('q').addEventListener('input',function(e){
+    term=e.target.value.trim();cur=-1;hl=null;sync();render();
+  });
+  showMode('clean');
+  sync();render();
+})();
+</script>
+</body>
+</html>
