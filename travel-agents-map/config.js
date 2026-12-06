@@ -1,6 +1,6 @@
 // הגדרות חיבור למאגר הנתונים (Supabase). ראו SETUP.md
-// כל עוד השדות ריקים, האפליקציה עובדת בלי כניסה ושומרת פרטי קשר בדפדפן בלבד.
+// המפתח הוא מפתח ציבורי (publishable). ההגנה על הנתונים נעשית בטבלה (RLS) ובכניסה.
 window.SB_CONFIG = {
-  url: "",   // לדוגמה: https://abcdxyz.supabase.co
-  anon: ""   // המפתח הציבורי (anon public)
+  url: "https://exkrzqfigapdfesyhiop.supabase.co",
+  anon: "sb_publishable_gHQ9ByimgvUlSKGxgnnNRQ_AeIWS1yS"
 };
