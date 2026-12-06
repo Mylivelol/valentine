@@ -12,6 +12,9 @@ create table if not exists public.contacts (
 
 alter table public.contacts enable row level security;
 
+-- נדרש כי ביצירת הפרויקט לא סומן "Grant API access to new tables automatically"
+grant select, insert, update, delete on public.contacts to authenticated;
+
 -- רק משתמש מחובר יכול לקרוא ולעדכן
 create policy "contacts read"   on public.contacts for select to authenticated using (true);
 create policy "contacts insert" on public.contacts for insert to authenticated with check (true);
