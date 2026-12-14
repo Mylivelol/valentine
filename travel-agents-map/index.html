@@ -270,6 +270,12 @@ body.locked .top,body.locked .main{visibility:hidden}
 .rep .hist button{display:block;width:100%;text-align:start;height:40px;border:1px solid var(--line);background:#fff;border-radius:8px;margin-bottom:6px;padding:0 12px;font-size:14px;cursor:pointer}
 @media (max-width:860px){.repbtn{height:36px;padding:0 10px;font-size:13px}.pill{min-width:0;padding:0 10px}}
 @media (max-width:380px){.pill{padding:0 8px;font-size:13px}.pill svg{display:none}.pill.vis.done svg{display:none}}
+
+.addrow{padding:8px 16px 0}
+.addag{width:100%;height:44px;border-radius:10px;border:1px dashed var(--accent);background:#fff;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.addag:hover{background:var(--accent-soft)}
+.dbox select{display:block;width:100%;height:46px;margin-top:5px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg)}
+.cx.dang{color:#b3261e}.cx.dang.sure{background:#b3261e;color:#fff;border-radius:10px}
 </style>
 <div class="login" id="login" hidden>
   <form class="lbox" id="lform" autocomplete="on">
@@ -332,6 +338,7 @@ body.locked .top,body.locked .main{visibility:hidden}
       <div class="eyebrow" id="eyebrow" aria-live="polite"></div>
       <h2 id="cityName">כל הסוכנים</h2>
     </div>
+    <div class="addrow"><button type="button" class="addag" id="addag">+ הוספת סוכן</button></div>
     <div class="list" id="list"></div>
     <div class="note">הסימון "ביקרנו" נשמר לחודש הנוכחי. בסוף החודש מפיקים דוח ומאפסים.</div>
   </aside>
@@ -350,6 +357,18 @@ body.locked .top,body.locked .main{visibility:hidden}
     var a={name:r[0],city:r[1]||null,key:r[0]+'|'+r[1],staff:[],visits:[]};byKey[a.key]=a;
     if(a.city)data[idx[a.city]].agents.push(a);else UN.agents.push(a)});
   data.forEach(function(d){d.n=d.agents.length});
+  function allAgents(){return data.reduce(function(l,d){return l.concat(d.agents)},UN.agents.slice())}
+  function applyEdits(){
+    if(typeof EDITS==='undefined'||!EDITS)return;
+    data.forEach(function(d){d.agents=[]});UN.agents=[];byKey={};
+    var list=[];
+    AGENTS.forEach(function(r){if(!EDITS[r[0]+'|'+r[1]])list.push({name:r[0],city:r[1]||''})});
+    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed)list.push({name:e.name,city:e.city||''})});
+    list.forEach(function(r){
+      var a={name:r.name,city:(r.city&&idx[r.city]!=null)?r.city:null,key:r.name+'|'+r.city,staff:[],visits:[]};byKey[a.key]=a;
+      if(a.city)data[idx[a.city]].agents.push(a);else UN.agents.push(a)});
+    data.forEach(function(d){d.n=d.agents.length})}
+  applyEdits();
 
   var OUTLINE=[[35.10,33.09],[35.00,32.95],[34.95,32.82],[34.90,32.60],[34.85,32.40],[34.80,32.10],[34.74,31.95],[34.65,31.80],[34.55,31.66],[34.27,31.22],[34.45,30.80],[34.60,30.15],[34.78,29.80],[34.90,29.50],[35.00,29.60],[35.02,30.00],[35.15,30.45],[35.22,30.90],[35.40,31.20],[35.45,31.50],[35.52,31.75],[35.55,32.10],[35.55,32.50],[35.57,32.70],[35.62,32.88],[35.65,33.00],[35.82,32.98],[35.85,33.25],[35.75,33.33],[35.62,33.27],[35.35,33.08]];
   var ZERO_LON=34.1,TOP_LAT=33.4,KX=93*2.2,KY=111*2.2,PADX=12,PADY=14;
@@ -739,11 +758,14 @@ body.locked .top,body.locked .main{visibility:hidden}
   var PIN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   function dispName(a){return a.name}
   // פרטי קשר. אם הוגדר Supabase (config.js): נשמרים בענן אחרי כניסה. אחרת: בדפדפן בלבד
-  var SBC=window.SB_CONFIG||{},REMOTE=!!(SBC.url&&SBC.anon),CK='agents-contacts-v1',VK='agents-visits-v1',RK='agents-reports-v1',CONT={},VIS={},SK='agents-session-v1',SES=null;
+  var SBC=window.SB_CONFIG||{},REMOTE=!!(SBC.url&&SBC.anon),CK='agents-contacts-v1',VK='agents-visits-v1',EK='agents-edits-v1',RK='agents-reports-v1',CONT={},VIS={},EDITS={},SK='agents-session-v1',SES=null;
   if(!REMOTE){
     try{CONT=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(_){CONT={}}
     if(typeof CONT!=='object'||Array.isArray(CONT))CONT={};
     try{VIS=JSON.parse(localStorage.getItem(VK)||'{}')||{}}catch(_){VIS={}}
+    try{EDITS=JSON.parse(localStorage.getItem(EK)||'{}')||{}}catch(_){EDITS={}}
+    if(typeof EDITS!=='object'||Array.isArray(EDITS))EDITS={};
+    applyEdits();
     if(typeof VIS!=='object'||Array.isArray(VIS))VIS={};
   }
   var toastEl=document.getElementById('toast'),toastT=0;
@@ -771,8 +793,10 @@ body.locked .top,body.locked .main{visibility:hidden}
   function loadAll(){
     return Promise.all([
       sbReq('/rest/v1/contacts?select=agent_name,phone').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
-      sbReq('/rest/v1/visits?select=agent_key,visited_at,visited_by').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
+      sbReq('/rest/v1/visits?select=agent_key,visited_at,visited_by').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
+      sbReq('/rest/v1/agent_edits?select=agent_key,name,city,removed').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
     ]).then(function(x){
+      var ed={};x[2].forEach(function(c){ed[c.agent_key]={name:c.name,city:c.city||'',removed:!!c.removed}});EDITS=ed;applyEdits();
       var o={};x[0].forEach(function(c){o[c.agent_name]={phone:c.phone||''}});CONT=o;
       var v={};x[1].forEach(function(c){v[c.agent_key]={at:c.visited_at,by:c.visited_by||''}});VIS=v;
       render()})}
@@ -783,6 +807,12 @@ body.locked .top,body.locked .main{visibility:hidden}
       ?sbReq('/rest/v1/contacts?on_conflict=agent_name',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_name:key,email:'',phone:c.phone||'',updated_by:(SES&&SES.user)||''}])})
       :sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
     req.then(function(r){if(!r.ok)throw new Error('save');toast('נשמר')}).catch(fail)}
+  function saveEdit(key,e){
+    if(!REMOTE){try{localStorage.setItem(EK,JSON.stringify(EDITS))}catch(_){}return Promise.resolve()}
+    var req=e
+      ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed}])})
+      :sbReq('/rest/v1/agent_edits?agent_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    return req.then(function(r){if(!r.ok)throw new Error('save')})}
   function setVisit(a,on){
     var prev=VIS[a.key];
     if(on)VIS[a.key]={at:new Date().toISOString(),by:(SES&&SES.user)||''};else delete VIS[a.key];
@@ -818,7 +848,7 @@ body.locked .top,body.locked .main{visibility:hidden}
       err.textContent=x&&x.auth?'שם המשתמש או הסיסמה שגויים':'אין חיבור לשרת. בדקו את האינטרנט ונסו שוב'})
       .then(function(){b.disabled=false;b.textContent='כניסה'})});
   logoutEl.addEventListener('click',function(){
-    var t=SES&&SES.access;clearSes();CONT={};VIS={};logoutEl.hidden=true;repBtn.hidden=true;
+    var t=SES&&SES.access;clearSes();CONT={};VIS={};EDITS={};applyEdits();logoutEl.hidden=true;repBtn.hidden=true;
     if(t)fetch(SBC.url.replace(/\/$/,'')+'/auth/v1/logout',{method:'POST',headers:{apikey:SBC.anon,Authorization:'Bearer '+t}}).catch(function(){});
     render();showLogin()});
   function waNum(p){var d=(p||'').replace(/\D/g,'');if(d.indexOf('00')===0)d=d.slice(2);else if(d.charAt(0)==='0')d='972'+d.slice(1);return d}
@@ -846,7 +876,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     box.appendChild(pill('call'+(ph?'':' off'),IC.call,'שיחה',ph?'התקשרות אל '+a.name:'הוספת מספר טלפון ל-'+a.name,function(){ph?openContact(a,'tel',ph):openEdit(a)}));
   }
   var cdlg=document.createElement('div');cdlg.className='dlg';cdlg.hidden=true;
-  cdlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h3 id="ct"></h3><div class="cval" id="cv" dir="ltr"></div><div class="dbtn"><a class="pri btnlink" id="co" target="_blank" rel="noopener noreferrer"></a><button type="button" id="cc">העתקה</button></div><button type="button" class="cx" id="ce">עריכת המספר</button><div class="cnote">אם הקישור לא נפתח, אפשר להעתיק ולהדביק.</div><button type="button" class="cx" id="cx">סגירה</button></div>';
+  cdlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h3 id="ct"></h3><div class="cval" id="cv" dir="ltr"></div><div class="dbtn"><a class="pri btnlink" id="co" target="_blank" rel="noopener noreferrer"></a><button type="button" id="cc">העתקה</button></div><button type="button" class="cx" id="ce">עריכת מספר / מחיקת סוכן</button><div class="cnote">אם הקישור לא נפתח, אפשר להעתיק ולהדביק.</div><button type="button" class="cx" id="cx">סגירה</button></div>';
   document.body.appendChild(cdlg);
   function copyText(t,btn){
     function done(){btn.textContent='הועתק ✓';setTimeout(function(){btn.textContent='העתקה'},1600)}
@@ -867,7 +897,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   cdlg.querySelector('#cc').addEventListener('click',function(){copyText(cdlg._val,this)});
   cdlg.querySelector('#co').addEventListener('click',function(){setTimeout(function(){cdlg.hidden=true},200)});
   var dlg=document.createElement('div');dlg.className='dlg';dlg.hidden=true;
-  dlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><label>מספר טלפון<input id="dp" type="tel" inputmode="tel" dir="ltr" autocomplete="off" maxlength="20" placeholder="050-0000000" aria-describedby="pe"></label><div class="err" id="pe" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="ds">שמירה</button><button type="button" id="dc">ביטול</button></div><div class="cnote">אפשר להשאיר ריק כדי למחוק את המספר.</div></div>';
+  dlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><label>מספר טלפון<input id="dp" type="tel" inputmode="tel" dir="ltr" autocomplete="off" maxlength="20" placeholder="050-0000000" aria-describedby="pe"></label><div class="err" id="pe" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="ds">שמירה</button><button type="button" id="dc">ביטול</button></div><div class="cnote">אפשר להשאיר ריק כדי למחוק את המספר.</div><button type="button" class="cx dang" id="dd">מחיקת הסוכן</button></div>';
   document.body.appendChild(dlg);
   var editing=null;
   function closeEdit(){dlg.hidden=true;editing=null}
@@ -875,6 +905,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     editing=a;var c=CONT[a.key]||{};
     dlg.querySelector('#dt').textContent=dispName(a);
     dlg.querySelector('#dp').value=c.phone||'';
+    dd.textContent='מחיקת הסוכן';dd.classList.remove('sure');dArm=false;
     tP=false;show(dp,pe,{ok:true},false);dlg.hidden=false;setTimeout(function(){dlg.querySelector('#dp').focus()},30)}
   dlg.addEventListener('click',function(e){if(e.target===dlg)closeEdit()});
   dlg.addEventListener('keydown',function(e){if(e.key==='Escape')closeEdit();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();dlg.querySelector('#ds').click()}});
@@ -921,7 +952,19 @@ body.locked .top,body.locked .main{visibility:hidden}
     var m=!r.ok?r.msg:(r.warn||'');
     box.textContent=touched?m:'';box.className='err'+(touched&&m?(r.ok?' warn':' bad'):'');
     inp.setAttribute('aria-invalid',touched&&!r.ok?'true':'false');inp.classList.toggle('invalid',touched&&!r.ok)}
-  var dp=dlg.querySelector('#dp'),pe=dlg.querySelector('#pe'),tP=false;
+  var dp=dlg.querySelector('#dp'),pe=dlg.querySelector('#pe'),tP=false,dd=dlg.querySelector('#dd'),dArm=false;
+  dd.addEventListener('click',function(){
+    if(!editing)return;
+    if(!dArm){dArm=true;dd.classList.add('sure');dd.textContent='לחצו שוב לאישור המחיקה';return}
+    var a=editing,k=a.key,pe0=EDITS[k],pc=CONT[k],pv=VIS[k],isAdded=pe0&&!pe0.removed;
+    var ne=isAdded?null:{name:a.name,city:a.city||'',removed:true};
+    if(ne)EDITS[k]=ne;else delete EDITS[k];
+    delete CONT[k];delete VIS[k];applyEdits();closeEdit();if(hl&&hl.key===k)hl=null;sync();render();
+    function undo(){if(pe0)EDITS[k]=pe0;else delete EDITS[k];if(pc)CONT[k]=pc;if(pv)VIS[k]=pv;applyEdits();sync();render()}
+    saveEdit(k,ne).then(function(){toast('הסוכן נמחק');
+      if(REMOTE){sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(k),{method:'DELETE'});sbReq('/rest/v1/visits?agent_key=eq.'+encodeURIComponent(k),{method:'DELETE'})}
+      else{try{localStorage.setItem(CK,JSON.stringify(CONT));localStorage.setItem(VK,JSON.stringify(VIS))}catch(_){}}
+    }).catch(function(){undo();fail()})});
   dp.addEventListener('input',function(){dp.value=dp.value.replace(/[^\d+\-\s().]/g,'');if(tP)show(dp,pe,checkPhone(dp.value),true)});
   dp.addEventListener('blur',function(){if(dp.value.trim()){tP=true;show(dp,pe,checkPhone(dp.value),true)}});
   dlg.querySelector('#ds').addEventListener('click',function(){
@@ -949,7 +992,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     }
     return g;
   }
-  function vcount(){var n=0;AGENTS.forEach(function(r){if(VIS[r[0]+'|'+r[1]])n++});return n}
+  function vcount(){var n=0;allAgents().forEach(function(a){if(VIS[a.key])n++});return n}
   function render(){
     var gs=groupsNow(),total=0,onmap=0;
     gs.forEach(function(g){total+=g.ags.length;if(!g.un)onmap+=g.ags.length});
@@ -1039,6 +1082,31 @@ body.locked .top,body.locked .main{visibility:hidden}
   document.querySelector('.phead').addEventListener('click',function(e){if(MQ.matches&&sState==='peek'&&!e.target.closest('button'))sheetTo('half')});
   resetSheet();
 
+
+  // הוספת סוכן ידנית
+  var adlg=document.createElement('div');adlg.className='dlg';adlg.hidden=true;
+  adlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="at"><h3 id="at">הוספת סוכן</h3><label>שם הסוכן<input id="an" type="text" maxlength="100" autocomplete="off" style="text-align:right"></label><label>עיר<select id="ac"></select></label><div class="err" id="ae" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="as">הוספה</button><button type="button" id="ax">ביטול</button></div></div>';
+  document.body.appendChild(adlg);
+  var an=adlg.querySelector('#an'),ac=adlg.querySelector('#ac'),ae=adlg.querySelector('#ae');
+  function openAdd(){
+    ac.innerHTML='';var o=document.createElement('option');o.value='';o.textContent='ללא עיר (טרם שויכו)';ac.appendChild(o);
+    data.map(function(d){return d.name}).sort(function(x,y){return x.localeCompare(y,'he')}).forEach(function(n){var p=document.createElement('option');p.value=n;p.textContent=n;ac.appendChild(p)});
+    if(cur>-1)ac.value=data[cur].name;an.value='';ae.textContent='';ae.className='err';adlg.hidden=false;setTimeout(function(){an.focus()},30)}
+  document.getElementById('addag').addEventListener('click',openAdd);
+  adlg.addEventListener('click',function(e){if(e.target===adlg)adlg.hidden=true});
+  adlg.addEventListener('keydown',function(e){if(e.key==='Escape')adlg.hidden=true;if(e.key==='Enter'&&e.target===an){e.preventDefault();adlg.querySelector('#as').click()}});
+  adlg.querySelector('#ax').addEventListener('click',function(){adlg.hidden=true});
+  adlg.querySelector('#as').addEventListener('click',function(){
+    var n=an.value.replace(/\s+/g,' ').trim(),c=ac.value;
+    function bad(m){ae.textContent=m;ae.className='err bad';an.focus()}
+    if(!n)return bad('יש להקליד שם סוכן');
+    if(n.length>100)return bad('השם ארוך מדי');
+    if(/[<>]/.test(n))return bad('השם מכיל תווים לא תקינים');
+    var k=n+'|'+c;if(byKey[k])return bad('סוכן בשם הזה כבר קיים בעיר הזו');
+    var prev=EDITS[k],e={name:n,city:c,removed:false};EDITS[k]=e;applyEdits();
+    if(c&&idx[c]!=null){cur=idx[c];}else{cur=-2}
+    hl=byKey[k]||null;adlg.hidden=true;sync();render();sheetTo('half');
+    saveEdit(k,e).then(function(){toast('הסוכן נוסף')}).catch(function(){if(prev)EDITS[k]=prev;else delete EDITS[k];applyEdits();sync();render();fail()})});
 
   // דוח חודשי: תצוגה, הורדה, שמירה בהיסטוריה ואיפוס הביקורים
   var rdlg=document.createElement('div');rdlg.className='dlg';rdlg.hidden=true;

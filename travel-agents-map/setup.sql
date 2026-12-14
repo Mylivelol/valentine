@@ -28,3 +28,15 @@ drop policy if exists "visits all" on public.visits;
 create policy "visits all" on public.visits for all to authenticated using (true) with check (true);
 drop policy if exists "reports all" on public.reports;
 create policy "reports all" on public.reports for all to authenticated using (true) with check (true);
+
+create table if not exists public.agent_edits (
+  agent_key text primary key check (char_length(agent_key) between 1 and 260),
+  name text not null check (char_length(name) between 1 and 120),
+  city text not null default '' check (char_length(city) <= 60),
+  removed boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.agent_edits enable row level security;
+grant select, insert, update, delete on public.agent_edits to authenticated;
+drop policy if exists "agent_edits all" on public.agent_edits;
+create policy "agent_edits all" on public.agent_edits for all to authenticated using (true) with check (true);
