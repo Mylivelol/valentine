@@ -1,22 +1,30 @@
--- טבלת פרטי קשר לסוכנים. מריצים פעם אחת ב-Supabase: SQL Editor
+-- הרצה חד-פעמית ב-Supabase > SQL Editor (בטוח להרצה חוזרת)
 create table if not exists public.contacts (
-  agent_name text primary key check (char_length(agent_name) between 1 and 200),
-  email text not null default '' check (
-    char_length(email) <= 120 and
-    (email = '' or email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$')
-  ),
+  agent_name text primary key check (char_length(agent_name) between 1 and 260),
+  email text not null default '' check (char_length(email) <= 120),
   phone text not null default '' check (char_length(phone) <= 20 and phone ~ '^[0-9+() .-]*$'),
   updated_by text not null default '',
   updated_at timestamptz not null default now()
 );
-
+create table if not exists public.visits (
+  agent_key text primary key check (char_length(agent_key) between 1 and 260),
+  visited_at timestamptz not null default now(),
+  visited_by text not null default ''
+);
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  month_label text not null check (char_length(month_label) <= 60),
+  created_at timestamptz not null default now(),
+  created_by text not null default '',
+  data jsonb not null
+);
 alter table public.contacts enable row level security;
-
--- נדרש כי ביצירת הפרויקט לא סומן "Grant API access to new tables automatically"
-grant select, insert, update, delete on public.contacts to authenticated;
-
--- רק משתמש מחובר יכול לקרוא ולעדכן
-create policy "contacts read"   on public.contacts for select to authenticated using (true);
-create policy "contacts insert" on public.contacts for insert to authenticated with check (true);
-create policy "contacts update" on public.contacts for update to authenticated using (true) with check (true);
-create policy "contacts delete" on public.contacts for delete to authenticated using (true);
+alter table public.visits enable row level security;
+alter table public.reports enable row level security;
+grant select, insert, update, delete on public.contacts, public.visits, public.reports to authenticated;
+drop policy if exists "contacts all" on public.contacts;
+create policy "contacts all" on public.contacts for all to authenticated using (true) with check (true);
+drop policy if exists "visits all" on public.visits;
+create policy "visits all" on public.visits for all to authenticated using (true) with check (true);
+drop policy if exists "reports all" on public.reports;
+create policy "reports all" on public.reports for all to authenticated using (true) with check (true);
