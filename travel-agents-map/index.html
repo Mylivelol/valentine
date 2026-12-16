@@ -375,9 +375,14 @@ body.locked .top,body.locked .main{visibility:hidden}
   var CITY={"אור יהודה":[32.03,34.86,"r"],"אזור":[32.02,34.8,"l"],"אשדוד":[31.8,34.65,"l"],"אשקלון":[31.67,34.57,"l"],"באר שבע":[31.25,34.79,"l"],"בית דגן":[31.99,34.83,"l"],"בית יצחק":[32.33,34.9,"r"],"בני ברק":[32.084,34.834,"r"],"גבעת שמואל":[32.078,34.848,"r"],"גני טל":[31.73,34.7,"l"],"הוד השרון":[32.15,34.89,"r"],"הרצליה":[32.166,34.84,"l"],"זיכרון יעקב":[32.57,34.95,"r"],"חולון":[32.01,34.77,"l"],"חיפה":[32.79,34.99,"l"],"טבריה":[32.79,35.53,"r"],"יבנה":[31.88,34.74,"l"],"יוקנעם":[32.66,35.1,"r"],"ירושלים":[31.77,35.21,"r"],"כוכב יאיר":[32.22,34.99,"r"],"כפר סבא":[32.178,34.907,"r"],"לוד":[31.95,34.89,"r"],"לטרון":[31.84,34.98,"r"],"מבשרת ציון":[31.8,35.15,"l"],"מודיעין":[31.89,35.01,"r"],"נס ציונה":[31.93,34.8,"l"],"נתניה":[32.33,34.86,"l"],"עמק חפר":[32.38,34.93,"r"],"ערד":[31.26,35.21,"r"],"פתח תקווה":[32.09,34.89,"r"],"צפריה":[31.99,34.92,"r"],"קריית אתא":[32.81,35.11,"r"],"קריית גת":[31.61,34.76,"r"],"קריית ים":[32.85,35.07,"l"],"קריית שמונה":[33.207,35.571,"l"],"ראש העין":[32.095,34.957,"r"],"ראשון לציון":[31.97,34.8,"l"],"רחובות":[31.894,34.81,"l"],"רמלה":[31.93,34.87,"r"],"רמת גן":[32.07,34.82,"r"],"רמת ישי":[32.7,35.17,"r"],"רעננה":[32.184,34.871,"r"],"שדה יואב":[31.65,34.78,"l"],"תל אביב":[32.08,34.78,"l"]};
   // רשימת הסוכנים (מקור: קבצי הלקוחה, אוחדו ללא כפילויות). סוכן אחד יכול להופיע בכמה ערים. זהות סוכן = השם
   var AGENTS=[["אופק חדש",["אשדוד"]],["אשת טורס",["תל אביב","אשקלון","גני טל"]],["פינוק הפקות",["ראש העין"]],["אורטל תיירות",["תל אביב","ירושלים","מודיעין","חיפה","רמלה","נתניה"]],["מנטבר",["תל אביב"]],["גנסיס",["ירושלים","רמת גן","חיפה","תל אביב","באר שבע"]],["תור ישראל אפרתי",[]],["אילה תירות",["מבשרת ציון","באר שבע"]],["ריקי קציר",["אור יהודה"]],["פז כץ מפיקה",[]],["ליאורה טריטנט הפקות",[]],["אורלי בוזגלו",["נתניה"]],["מתוקתקות הפקות",[]],["יולי מפיקה",["הרצליה"]],["רות תיירות",[]],["בזנס קלאס",["נס ציונה"]],["CTO",[]],["עדן חוויות",[]],["גוליבר",["אור יהודה"]],["בדרך נשית",["חיפה"]],["ביליה ליאת",[]],["פיקס הפקות",[]],["מסע סיפור",[]],["קמי בן שימול",["אשדוד"]],["אופקים",["תל אביב"]],["אילן דניאל",["מודיעין"]],["אמקס",["תל אביב"]],["מיקה מלכה מורת דרך",[]],["יעל תפור",[]],["ליעד מור הפקות",["זיכרון יעקב"]],["פלקס תיירות",["קריית שמונה"]],["טריו",["תל אביב"]],["RSI",["חיפה"]],["רועי חקון",["נתניה"]],["מנטרה הפקות",[]],["שרה קאופן",[]],["זהבה חולון טורס",["חולון"]],["ניקלאס",["תל אביב"]],["רימון טורס",[]],["בלנד הפקות",["עמק חפר"]],["חבצלת טיולים",[]],["בטבע שלנו",[]],["כאן תיירות",["חיפה"]],["מויה תיירות",["רמת גן"]],["נחמה שופר",[]],["דרך השטח",[]],["ריל פרו",[]],["עמוס גזית",[]],["טיילורמד",[]],["אילנד תיירות נכנסת",["חיפה"]],["ליבת איונט",[]],["חיה מפיקה",[]],["דיזינהוז",["בני ברק","תל אביב"]],["דרים פרודקשיין",["תל אביב"]],["פרטישוק",["רעננה"]],["סיגל סלע",["שדה יואב"]],["אקספרס טורס",["רמת גן"]],["שראל",["מבשרת ציון","אור יהודה","קריית אתא"]],["אטלנטיס",[]],["אוהד לוי",[]],["בוטיק הפקות",["ערד"]],["פנומה הפקות",[]],["שוקי מפיק",["עמק חפר"]],["שרון רווח",["באר שבע"]],["רובין תיירות",["חיפה"]],["סלי מפיקה",[]],["דימרי תיירות",["רמת גן"]],["רות'ס טרוואל",[]],["נועם מפיק צפון",[]],["לכיש טורס",["מבשרת ציון"]],["מונה טורס",["תל אביב"]],["ניראד אווה",["ערד"]],["נתיב טיולים",[]],["בר הפקות",[]],["אגדת עין כרם",["ירושלים"]],["חיבורים הפקות",[]],["גל ספורט",["תל אביב"]],["צמח בר",[]],["איציק סלוני",["מבשרת ציון"]],["צוקי יעלים",["חיפה"]],["פנינה הרוש מפיקה",["באר שבע"]],["הוכמן את שכטר",["תל אביב"]],["ישראל שטיינברג",["חיפה"]],["בת חן אירועים והפקות",["עמק חפר"]],["מאיר דיין",["נתניה"]],["ARKO",["רמת גן"]],["אמסלם",["טבריה"]],["סיבוס",["נתניה"]],["טיולים בזמן",[]],["ארקיע",["בני ברק"]],["יעל גנץ",["בית דגן"]],["חגית חן",["יוקנעם"]],["ליאורה חזי",[]],["אבנר נתיב ארגון טיולים",[]],["קרן אופק הפקות",[]],["חגי מגידו",[]],["יעד הישגים",["תל אביב"]],["אפרודקשיין",["נס ציונה"]],["נופש חלומי",["חיפה"]],["שירלי תיירות",["מודיעין"]],["סמייל איוונט",[]],["הילית מפיקה",[]],["בלוסטון הפקות",["ראשון לציון"]],["סוזי בר",[]],["פיקאפלאן",["הוד השרון"]],["לילך קוממי",[]],["דריגו הפקות",[]],["שמעון מפיק",[]],["אורית אור הפקות",["פתח תקווה"]],["קופונופש",[]],["עינת מחלקה ראשונה",["בית דגן"]],["Business & Pleasure",[]],["פאזל הפקות",["באר שבע"]],["ברזילי טורס",["אזור"]],["בשביל הערך",[]],["ריפרש הפקות",["מודיעין"]],["דנה בלאו",["קריית שמונה"]],["בטי דהן",["קריית ים"]],["שביל בצד",["רמת גן"]],["אבנ''י גזית",[]],["אופק תיירות",["אשדוד"]],["טיולי כנרת",[]],["איוונט פור יו",[]],["אדנם",[]],["חברת 4*4",[]],["שקדיה",[]],["לירן וארביב הפקות",[]],["דבורה רוזן",[]],["חיים טיולי החיים",[]],["אופיר טורס",["תל אביב"]],["עירון הפקות",[]],["לאגו פור יו",[]],["שטיח מעופף",["ראשון לציון","חיפה","קריית אתא"]],["ליאת הפקות פלוס",["קריית שמונה"]],["ריצל הפקות",[]],["ענת סטארטפלסט",[]],["יעדים",[]],["סמי בן דוד מורה דרך",[]],["דוז פואה ענת",["תל אביב"]],["מסע יהוד",[]],["שירלי מפיקה",[]],["פרומרקט",[]],["גיא לגו חברת הפקה",[]],["אל הטבע",["צפריה"]],["פושרז",["רעננה"]],["תלמה",["ירושלים"]],["רויטל סברבסקי",[]],["חגית מלכה",["ראש העין"]],["אינספייר",["ירושלים"]],["אגד תיור",["ראש העין","קריית ים"]],["נופים יפים",["ראשון לציון"]],["פאן גרופ",["קריית שמונה"]],["לשד תיירות",[]],["AP PRO",["רמת גן"]],["כל גיל",["רמת גן"]],["טרגט מרקט",[]],["פרי טורס",["חיפה"]],["מישקפת",["קריית גת"]],["דפנה שייט",[]],["שיקמה",[]],["יום כיף",["רמת ישי"]],["ערוגות בושם",["מודיעין"]],["קשרי תעופה",["תל אביב"]],["דרך ארץ",["בית יצחק"]],["נופים ואתרים",["נס ציונה"]],["מקום",["פתח תקווה","ירושלים"]],["לביא טורס",["רמת גן"]],["אינטרנשיונל",["רמת גן","באר שבע"]],["הראל תיירות",["תל אביב"]],["אלדן הפקות",["רחובות"]],["כנס",["פתח תקווה"]],["איתן הפקות",["ראש העין"]],["ניר קלאס",[]],["לונה טורס",["באר שבע"]],["טללים",[]],["אוסנת גרוסמן",[]],["חוויה וחופש",[]],["יהושע מפיק",["עמק חפר"]],["דקה 90",["תל אביב"]],["דני יעדים",[]],["טופ שואו הפקות",[]],["אפרת כהן מלל",["מודיעין","ראשון לציון"]],["ליאת לזר הפקות",[]],["דרורי גור",["חיפה"]],["שיר שי לדרך",[]],["בורדוגו",[]],["אולימפוס",[]],["רמה ישראל",[]],["כרם הפקות",[]],["מסיעי שאשא",["חולון"]],["פרטים תיירות",["הרצליה"]],["ישראל טרנספורט",["לטרון"]],["קשת תיירות",[]],["רעיונות",["נתניה"]],["דיזנהויז מולדת",["ירושלים"]],["גיא ביטון",["חיפה"]],["קרן רווה",[]],["BY הפקות",["פתח תקווה","ירושלים"]],["שרה כרמין",["ראשון לציון"]],["שווה תיירות",["מודיעין"]],["טיפ 4 דיל",["ראשון לציון"]],["אשד טורס",[]],["סנצ׳ורי 21",["ראשון לציון"]],["אורון תיירות",["נתניה"]],["לוטרה הפקות",[]],["רונית צוכנה",["תל אביב"]],["יאלה גרופ",[]],["נקודת חן",[]],["נוף ים",["תל אביב"]],["בוטיקו",["ערד"]],["יפעת ניצני הפקות",["באר שבע"]],["בונוס קארד",[]],["עודד שימחי",["יבנה"]],["רינת אורן הפקות",["חיפה"]],["הילה מפיקה",["עמק חפר"]],["סילבנה מפיקה",["פתח תקווה"]],["לימור ברנס מפיקה",[]],["ארבל הפקות",["כוכב יאיר"]],["החברה להגנת הטבע",["לוד"]],["WALLA טורס",["תל אביב"]],["נירוונה",["באר שבע"]],["פרוצי הפקות",["ראשון לציון"]],["מתן תיירות",["גבעת שמואל"]],["אילוזן טורס",["מודיעין"]],["טומיקס",["תל אביב"]],["נתי קלס מפיק חשכלים",["ירושלים"]],["MK טורס",[]],["מורן הפקות",["כפר סבא"]],["שרון מגל מפיקה",[]],["דנה רואור תיירות",[]],["אימייגן מפיקים",[]],["דפנה אדם מפיקה",[]],["אסף ברעם מפיק",[]],["מלי לש תיירות",[]],["אביטל עזראלי הפקות",[]],["חוגגים הפקות",[]],["טלי שחם מפיקה",[]],["לירון אולפיסז הפקות",[]],["ליאורה ארזי מפיקה",[]]];
-  var data=[],UN={name:'טרם שויכו לעיר',agents:[]},idx={},byKey={};
+  var data=[],UN={name:'ללא עיר על המפה',agents:[]},idx={},byKey={};
   Object.keys(CITY).forEach(function(c){idx[c]=data.length;data.push({name:c,lat:CITY[c][0],lon:CITY[c][1],side:CITY[c][2],agents:[]})});
   data.forEach(function(d){d.n=d.agents.length});
+  function normCity(t){
+    t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return '';
+    var m={'תל אביב-יפו':'תל אביב','תל-אביב':'תל אביב','תל אביב יפו':'תל אביב','ת"א':'תל אביב','פ"ת':'פתח תקווה','פתח-תקווה':'פתח תקווה','ב"ש':'באר שבע','באר-שבע':'באר שבע','ראשל"צ':'ראשון לציון','ירושלים':'ירושלים'};
+    if(m[t])return m[t];
+    t=t.replace(/^קרית /,'קריית ');return t}
   function allAgents(){var o={},l=[];data.concat([UN]).forEach(function(d){d.agents.forEach(function(x){if(!o[x.key]){o[x.key]=1;l.push(x)}})});return l}
   function applyEdits(){
     if(typeof EDITS==='undefined'||!EDITS)return;
@@ -386,8 +391,8 @@ body.locked .top,body.locked .main{visibility:hidden}
     AGENTS.forEach(function(r){if(!EDITS[r[0]])list.push({name:r[0],cities:r[1]})});
     Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed)list.push({name:e.name,cities:e.city?[e.city]:[]})});
     list.forEach(function(r){
-      var cs=r.cities.filter(function(c){return idx[c]!=null});
-      var a={name:r.name,cities:cs,city:cs[0]||null,key:r.name,staff:[],visits:[]};byKey[a.key]=a;
+      var cs=r.cities.filter(function(c){return idx[c]!=null}),ex=r.cities.filter(function(c){return idx[c]==null});
+      var a={name:r.name,cities:cs,extra:ex,city:cs[0]||null,key:r.name,staff:[],visits:[]};byKey[a.key]=a;
       if(cs.length)cs.forEach(function(c){data[idx[c]].agents.push(a)});else UN.agents.push(a)});
     data.forEach(function(d){d.n=d.agents.length})}
   applyEdits();
@@ -419,7 +424,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   var CROWD=['מבשרת ציון','נס ציונה'];
 
   function staffOK(a){return !staff||a.staff.indexOf(staff)>-1}
-  function matchAgent(a){return a.name.indexOf(term)>-1||a.cities.join(' ').indexOf(term)>-1}
+  function matchAgent(a){return a.name.indexOf(term)>-1||(a.cities.concat(a.extra||[])).join(' ').indexOf(term)>-1}
   function listOf(d){
     var arr=d.agents.filter(staffOK);
     if(term&&d.name.indexOf(term)<0)arr=arr.filter(matchAgent);
@@ -1022,7 +1027,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     var seen={};gs.forEach(function(g){g.ags.forEach(function(x){if(!seen[x.key]){seen[x.key]=1;total++}});if(!g.un)onmap+=g.ags.length});
     document.getElementById('back').classList.toggle('on',cur!==-1);
     cityEl.textContent=cur>-1?data[cur].name:(cur===-2?UN.name:(term?'תוצאות חיפוש':'כל הסוכנים'));
-    eyeEl.textContent=cur>-1?total+' סוכנים בעיר':cur===-2?total+' סוכנים. נשלים עיר כשתתקבל':
+    eyeEl.textContent=cur>-1?total+' סוכנים בעיר':cur===-2?total+' סוכנים שאין להם עיר על המפה':
       total+' סוכנים'+(term?'':', ביקרנו אצל '+vcount()+' החודש');
     listEl.innerHTML='';
     if(!gs.length){listEl.innerHTML='<div class="empty">לא נמצאו תוצאות. נסו שם אחר.</div>';return}
@@ -1039,7 +1044,7 @@ body.locked .top,body.locked .main{visibility:hidden}
         var r=document.createElement('div');r.className='row'+(a===hl?' hl':'');r.style.setProperty('--i',Math.min(rowIdx++,14));
         var dn=dispName(a);
         r.innerHTML='<div class="av"></div><div class="info"><strong></strong><small></small></div><div class="acts"></div>';
-        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');r.classList.toggle('visited',!!vv);
+        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(a.extra&&a.extra.length&&!a.cities.length)st.push('עיר: '+a.extra.join(', '));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');r.classList.toggle('visited',!!vv);
         r.querySelector('.av').textContent=initials(dn);
         r.querySelector('strong').textContent=dn;
         buildActs(r.querySelector('.acts'),a);
@@ -1109,23 +1114,24 @@ body.locked .top,body.locked .main{visibility:hidden}
 
   // הוספת סוכן ידנית
   var adlg=document.createElement('div');adlg.className='dlg';adlg.hidden=true;
-  adlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="at"><h3 id="at">הוספת סוכן</h3><label>שם הסוכן<input id="an" type="text" maxlength="100" autocomplete="off" style="text-align:right"></label><label>עיר<select id="ac"></select></label><div class="err" id="ae" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="as">הוספה</button><button type="button" id="ax">ביטול</button></div></div>';
+  adlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="at"><h3 id="at">הוספת סוכן</h3><label>שם הסוכן<input id="an" type="text" maxlength="100" autocomplete="off" style="text-align:right"></label><label>עיר או יישוב<input id="ac" type="text" maxlength="60" autocomplete="off" list="aclist" placeholder="אפשר להקליד כל עיר או יישוב" style="text-align:right"><datalist id="aclist"></datalist></label><div class="err" id="ae" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="as">הוספה</button><button type="button" id="ax">ביטול</button></div></div>';
   document.body.appendChild(adlg);
   var an=adlg.querySelector('#an'),ac=adlg.querySelector('#ac'),ae=adlg.querySelector('#ae');
   function openAdd(){
-    ac.innerHTML='';var o=document.createElement('option');o.value='';o.textContent='ללא עיר (טרם שויכו)';ac.appendChild(o);
-    data.map(function(d){return d.name}).sort(function(x,y){return x.localeCompare(y,'he')}).forEach(function(n){var p=document.createElement('option');p.value=n;p.textContent=n;ac.appendChild(p)});
-    if(cur>-1)ac.value=data[cur].name;an.value='';ae.textContent='';ae.className='err';adlg.hidden=false;setTimeout(function(){an.focus()},30)}
+    var dl=adlg.querySelector('#aclist');dl.innerHTML='';
+    data.map(function(d){return d.name}).sort(function(x,y){return x.localeCompare(y,'he')}).forEach(function(n){var p=document.createElement('option');p.value=n;dl.appendChild(p)});
+    ac.value=cur>-1?data[cur].name:'';an.value='';ae.textContent='';ae.className='err';adlg.hidden=false;setTimeout(function(){an.focus()},30)}
   document.getElementById('addag').addEventListener('click',openAdd);
   adlg.addEventListener('click',function(e){if(e.target===adlg)adlg.hidden=true});
   adlg.addEventListener('keydown',function(e){if(e.key==='Escape')adlg.hidden=true;if(e.key==='Enter'&&e.target===an){e.preventDefault();adlg.querySelector('#as').click()}});
   adlg.querySelector('#ax').addEventListener('click',function(){adlg.hidden=true});
   adlg.querySelector('#as').addEventListener('click',function(){
-    var n=an.value.replace(/\s+/g,' ').trim(),c=ac.value;
+    var n=an.value.replace(/\s+/g,' ').trim(),c=normCity(ac.value);
     function bad(m){ae.textContent=m;ae.className='err bad';an.focus()}
     if(!n)return bad('יש להקליד שם סוכן');
     if(n.length>100)return bad('השם ארוך מדי');
-    if(/[<>]/.test(n))return bad('השם מכיל תווים לא תקינים');
+    if(/[<>]/.test(n)||/[<>]/.test(c))return bad('הטקסט מכיל תווים לא תקינים');
+    if(c.length>60)return bad('שם העיר ארוך מדי');
     var k=n;if(byKey[k])return bad('סוכן בשם הזה כבר קיים');
     var prev=EDITS[k],e={name:n,city:c,removed:false};EDITS[k]=e;applyEdits();
     if(c&&idx[c]!=null){cur=idx[c];}else{cur=-2}
@@ -1138,7 +1144,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   document.body.appendChild(rdlg);
   function monthLabel(d){try{return (d||new Date()).toLocaleDateString('he-IL',{month:'long',year:'numeric'})}catch(_){return ''}}
   function buildReport(){
-    var vis=[],miss=[],L=allAgents().map(function(x){return {a:x,c:x.cities.length?x.cities.join(' / '):UN.name,g:x.cities[0]||'\uffff'}});
+    var vis=[],miss=[],L=allAgents().map(function(x){return {a:x,c:x.cities.length?x.cities.join(' / '):(x.extra&&x.extra.length?x.extra.join(' / '):UN.name),g:x.cities[0]||'\uffff'}});
     L.sort(function(x,y){return x.g===y.g?x.a.name.localeCompare(y.a.name,'he'):x.g.localeCompare(y.g,'he')});
     L.forEach(function(o){var v=VIS[o.a.key];if(v)vis.push({city:o.c,name:o.a.name,at:v.at,by:v.by});else miss.push({city:o.c,name:o.a.name})});
     return {label:monthLabel(),at:new Date().toISOString(),visited:vis,missed:miss}}
