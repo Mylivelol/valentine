@@ -378,6 +378,11 @@ body.locked .top,body.locked .main{visibility:hidden}
   var data=[],UN={name:'ללא עיר על המפה',agents:[]},idx={},byKey={};
   Object.keys(CITY).forEach(function(c){idx[c]=data.length;data.push({name:c,lat:CITY[c][0],lon:CITY[c][1],side:CITY[c][2],agents:[]})});
   data.forEach(function(d){d.n=d.agents.length});
+  function ensureCity(name,lat,lon){
+    if(idx[name]!=null)return idx[name];
+    var i=data.length;idx[name]=i;data.push({name:name,lat:lat,lon:lon,side:'r',agents:[],n:0,extra:true});
+    if(typeof nodes!=='undefined'&&nodes&&typeof mkNode==='function'){mkNode(data[i],i);layout()}
+    return i}
   function normCity(t){
     t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return '';
     var m={'תל אביב-יפו':'תל אביב','תל-אביב':'תל אביב','תל אביב יפו':'תל אביב','ת"א':'תל אביב','פ"ת':'פתח תקווה','פתח-תקווה':'פתח תקווה','ב"ש':'באר שבע','באר-שבע':'באר שבע','ראשל"צ':'ראשון לציון','ירושלים':'ירושלים'};
@@ -389,7 +394,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     data.forEach(function(d){d.agents=[]});UN.agents=[];byKey={};
     var list=[];
     AGENTS.forEach(function(r){if(!EDITS[r[0]])list.push({name:r[0],cities:r[1]})});
-    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed)list.push({name:e.name,cities:e.city?[e.city]:[]})});
+    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed){if(e.city&&e.lat!=null&&e.lon!=null)ensureCity(e.city,+e.lat,+e.lon);list.push({name:e.name,cities:e.city?[e.city]:[]})}});
     list.forEach(function(r){
       var cs=r.cities.filter(function(c){return idx[c]!=null}),ex=r.cities.filter(function(c){return idx[c]==null});
       var a={name:r.name,cities:cs,extra:ex,city:cs[0]||null,key:r.name,staff:[],visits:[]};byKey[a.key]=a;
@@ -460,7 +465,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   var nbEls=[['ירדן',32.0,36.15],['לבנון',33.38,35.55],['סוריה',33.12,35.97],['מצרים',30.35,34.35]].map(function(n){
     var t=el('text',{x:px(n[2]),y:py(n[1]),'class':'nb','text-anchor':'middle'},svg);t.textContent=n[0];t._x=px(n[2]);t._y=py(n[1]);return t});
   var nodes=[];
-  data.forEach(function(d,i){
+  function mkNode(d,i){
     var g=el('g',{'class':'city',tabindex:0,role:'button'},svg),x=px(d.lon),y=py(d.lat);
     g._h=el('circle',{cx:x,cy:y,'class':'hit'},g);
     g._p=el('circle',{cx:x,cy:y,'class':'pulse'},g);
@@ -473,7 +478,8 @@ body.locked .top,body.locked .main{visibility:hidden}
     g.addEventListener('mouseleave',function(){tipEl.classList.remove('on')});
     g._s=mkSpring(0,.4,.65,.002);
     nodes.push(g);
-  });
+  }
+  data.forEach(mkNode);
 
   function ppu(){return stage.getBoundingClientRect().width/VB.w}
   function layout(){
@@ -821,9 +827,9 @@ body.locked .top,body.locked .main{visibility:hidden}
     return Promise.all([
       sbReq('/rest/v1/contacts?select=agent_name,phone').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
       sbReq('/rest/v1/visits?select=agent_key,visited_at,visited_by').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
-      sbReq('/rest/v1/agent_edits?select=agent_key,name,city,removed').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
+      sbReq('/rest/v1/agent_edits?select=agent_key,name,city,removed,lat,lon').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
     ]).then(function(x){
-      var ed={};x[2].forEach(function(c){ed[c.agent_key]={name:c.name,city:c.city||'',removed:!!c.removed}});EDITS=ed;applyEdits();
+      var ed={};x[2].forEach(function(c){ed[c.agent_key]={name:c.name,city:c.city||'',removed:!!c.removed,lat:c.lat,lon:c.lon}});EDITS=ed;applyEdits();
       var o={};x[0].forEach(function(c){o[c.agent_name]={phone:c.phone||''}});CONT=o;
       var v={};x[1].forEach(function(c){v[c.agent_key]={at:c.visited_at,by:c.visited_by||''}});VIS=v;
       render()})}
@@ -837,7 +843,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   function saveEdit(key,e){
     if(!REMOTE){try{localStorage.setItem(EK,JSON.stringify(EDITS))}catch(_){}return Promise.resolve()}
     var req=e
-      ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed}])})
+      ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed,lat:e.lat==null?null:e.lat,lon:e.lon==null?null:e.lon}])})
       :sbReq('/rest/v1/agent_edits?agent_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
     return req.then(function(r){if(!r.ok)throw new Error('save')})}
   function setVisit(a,on){
@@ -1125,6 +1131,24 @@ body.locked .top,body.locked .main{visibility:hidden}
   adlg.addEventListener('click',function(e){if(e.target===adlg)adlg.hidden=true});
   adlg.addEventListener('keydown',function(e){if(e.key==='Escape')adlg.hidden=true;if(e.key==='Enter'&&e.target===an){e.preventDefault();adlg.querySelector('#as').click()}});
   adlg.querySelector('#ax').addEventListener('click',function(){adlg.hidden=true});
+  var GEOFAIL={};try{GEOFAIL=JSON.parse(localStorage.getItem('agents-geo-fail-v1')||'{}')||{}}catch(_){}
+  function geocode(q){
+    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il&accept-language=he&q='+encodeURIComponent(q+', ישראל')).then(function(r){return r.json()}).then(function(l){
+      for(var i=0;i<l.length;i++){var la=+l[i].lat,lo=+l[i].lon;if(la>29.4&&la<33.45&&lo>34.2&&lo<35.95)return [Math.round(la*1e4)/1e4,Math.round(lo*1e4)/1e4]}
+      return null}).catch(function(){return null})}
+  var geoBusy=false;
+  function geoFill(){
+    if(geoBusy)return;var todo=[];
+    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed&&e.city&&e.lat==null&&idx[e.city]==null&&!GEOFAIL[e.city]&&todo.indexOf(e.city)<0)todo.push(e.city)});
+    if(!todo.length)return;geoBusy=true;
+    (function next(){
+      var c=todo.shift();if(!c){geoBusy=false;return}
+      geocode(c).then(function(co){
+        if(!co){GEOFAIL[c]=1;try{localStorage.setItem('agents-geo-fail-v1',JSON.stringify(GEOFAIL))}catch(_){}}
+        else Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed&&e.city===c&&e.lat==null){e.lat=co[0];e.lon=co[1];saveEdit(k,e).catch(function(){})}});
+        if(co){applyEdits();sync();render()}
+        setTimeout(next,1100)})})()}
+  window.addEventListener('load',function(){setTimeout(geoFill,1500)});
   adlg.querySelector('#as').addEventListener('click',function(){
     var n=an.value.replace(/\s+/g,' ').trim(),c=normCity(ac.value);
     function bad(m){ae.textContent=m;ae.className='err bad';an.focus()}
@@ -1133,10 +1157,15 @@ body.locked .top,body.locked .main{visibility:hidden}
     if(/[<>]/.test(n)||/[<>]/.test(c))return bad('הטקסט מכיל תווים לא תקינים');
     if(c.length>60)return bad('שם העיר ארוך מדי');
     var k=n;if(byKey[k])return bad('סוכן בשם הזה כבר קיים');
-    var prev=EDITS[k],e={name:n,city:c,removed:false};EDITS[k]=e;applyEdits();
+    var btn=this,go=function(co){
+    var prev=EDITS[k],e={name:n,city:c,removed:false};if(co){e.lat=co[0];e.lon=co[1]}EDITS[k]=e;applyEdits();
     if(c&&idx[c]!=null){cur=idx[c];}else{cur=-2}
+    btn.disabled=false;btn.textContent='הוספה';
     hl=byKey[k]||null;adlg.hidden=true;sync();render();sheetTo('half');
-    saveEdit(k,e).then(function(){toast('הסוכן נוסף')}).catch(function(){if(prev)EDITS[k]=prev;else delete EDITS[k];applyEdits();sync();render();fail()})});
+    if(cur>-1)ensureVisible(cur);
+    saveEdit(k,e).then(function(){toast('הסוכן נוסף')}).catch(function(){if(prev)EDITS[k]=prev;else delete EDITS[k];applyEdits();sync();render();fail()})};
+    if(c&&idx[c]==null&&!GEOFAIL[c]){btn.disabled=true;btn.textContent='מאתר את המקום במפה…';geocode(c).then(function(co){if(!co){GEOFAIL[c]=1}go(co)})}else go(null);
+  });
 
   // דוח חודשי: תצוגה, הורדה, שמירה בהיסטוריה ואיפוס הביקורים
   var rdlg=document.createElement('div');rdlg.className='dlg';rdlg.hidden=true;
