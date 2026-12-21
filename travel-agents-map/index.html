@@ -1059,7 +1059,7 @@ body.locked .top,body.locked .main{visibility:hidden}
         var r=document.createElement('div');r.className='row'+(a===hl?' hl':'');r.style.setProperty('--i',Math.min(rowIdx++,14));
         var dn=dispName(a);
         r.innerHTML='<div class="av"></div><div class="info"><strong></strong><small></small></div><div class="acts"></div>';
-        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(a.extra&&a.extra.length&&!a.cities.length)st.push('עיר: '+a.extra.join(', '));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');var sn=r.querySelector('strong');sn.style.cursor='pointer';sn.addEventListener('click',function(e){e.stopPropagation();openEdit(a)});r.classList.toggle('visited',!!vv);
+        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(a.extra&&a.extra.length&&!a.cities.length)st.push('עיר: '+a.extra.join(', '));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');r.classList.toggle('visited',!!vv);
         r.querySelector('.av').textContent=initials(dn);
         r.querySelector('strong').textContent=dn;
         buildActs(r.querySelector('.acts'),a);
