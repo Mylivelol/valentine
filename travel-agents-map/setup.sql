@@ -42,3 +42,5 @@ drop policy if exists "agent_edits all" on public.agent_edits;
 create policy "agent_edits all" on public.agent_edits for all to authenticated using (true) with check (true);
 
 alter table public.agent_edits add column if not exists lat double precision, add column if not exists lon double precision;
+
+alter table public.agent_edits add column if not exists geo jsonb;

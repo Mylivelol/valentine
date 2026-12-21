@@ -273,7 +273,7 @@ body.locked .top,body.locked .main{visibility:hidden}
 .pill:hover{background:var(--accent-soft)}.pill:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .pill.vis svg{opacity:.35}
 .pill.vis.done{background:var(--accent);border-color:var(--accent);color:#fff}.pill.vis.done svg{opacity:1}
-.pill.call{color:#1f5fa8}.pill.call svg{opacity:.5}.pill.call.done{background:#1f5fa8;border-color:#1f5fa8;color:#fff}.pill.call.done svg{opacity:1}
+.pill.edit{min-width:40px;width:40px;padding:0;color:var(--muted)}.pill.edit svg{display:block!important;opacity:1}.pill.call{color:#1f5fa8}.pill.call svg{opacity:.5}.pill.call.done{background:#1f5fa8;border-color:#1f5fa8;color:#fff}.pill.call.done svg{opacity:1}
 .info small{display:block;font-size:12px;color:var(--accent);margin-top:1px}.info small:empty{display:none}
 .row.visited .av{background:var(--accent);color:#fff}
 .rep{width:min(100%,520px);max-height:88vh;display:flex;flex-direction:column}
@@ -383,6 +383,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     var i=data.length;idx[name]=i;data.push({name:name,lat:lat,lon:lon,side:'r',agents:[],n:0,extra:true});
     if(typeof nodes!=='undefined'&&nodes&&typeof mkNode==='function'){mkNode(data[i],i);layout()}
     return i}
+  function parseCities(str){var o=[];String(str||'').split(/\s*[,،;]\s*/).forEach(function(p){p=normCity(p);if(p&&o.indexOf(p)<0)o.push(p)});return o}
   function normCity(t){
     t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return '';
     var m={'תל אביב-יפו':'תל אביב','תל-אביב':'תל אביב','תל אביב יפו':'תל אביב','ת"א':'תל אביב','פ"ת':'פתח תקווה','פתח-תקווה':'פתח תקווה','ב"ש':'באר שבע','באר-שבע':'באר שבע','ראשל"צ':'ראשון לציון','ירושלים':'ירושלים'};
@@ -394,7 +395,9 @@ body.locked .top,body.locked .main{visibility:hidden}
     data.forEach(function(d){d.agents=[]});UN.agents=[];byKey={};
     var list=[];
     AGENTS.forEach(function(r){if(!EDITS[r[0]])list.push({name:r[0],cities:r[1]})});
-    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed){if(e.city&&e.lat!=null&&e.lon!=null)ensureCity(e.city,+e.lat,+e.lon);list.push({name:e.name,cities:e.city?[e.city]:[]})}});
+    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed){var cs=parseCities(e.city),g=e.geo||{};
+      if(e.lat!=null&&e.lon!=null&&cs.length&&!g[cs[0]]){g=Object.assign({},g);g[cs[0]]=[+e.lat,+e.lon]}
+      cs.forEach(function(c){if(g[c]&&idx[c]==null)ensureCity(c,+g[c][0],+g[c][1])});list.push({name:e.name,cities:cs})}});
     list.forEach(function(r){
       var cs=r.cities.filter(function(c){return idx[c]!=null}),ex=r.cities.filter(function(c){return idx[c]==null});
       var a={name:r.name,cities:cs,extra:ex,city:cs[0]||null,key:r.name,staff:[],visits:[]};byKey[a.key]=a;
@@ -827,9 +830,9 @@ body.locked .top,body.locked .main{visibility:hidden}
     return Promise.all([
       sbReq('/rest/v1/contacts?select=agent_name,phone').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
       sbReq('/rest/v1/visits?select=agent_key,visited_at,visited_by').then(function(r){if(!r.ok)throw new Error('load');return r.json()}),
-      sbReq('/rest/v1/agent_edits?select=agent_key,name,city,removed,lat,lon').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
+      sbReq('/rest/v1/agent_edits?select=agent_key,name,city,removed,lat,lon,geo').then(function(r){if(!r.ok)throw new Error('load');return r.json()})
     ]).then(function(x){
-      var ed={};x[2].forEach(function(c){ed[c.agent_key]={name:c.name,city:c.city||'',removed:!!c.removed,lat:c.lat,lon:c.lon}});EDITS=ed;applyEdits();
+      var ed={};x[2].forEach(function(c){ed[c.agent_key]={name:c.name,city:c.city||'',removed:!!c.removed,lat:c.lat,lon:c.lon,geo:c.geo||null}});EDITS=ed;applyEdits();
       var o={};x[0].forEach(function(c){o[c.agent_name]={phone:c.phone||''}});CONT=o;
       var v={};x[1].forEach(function(c){v[c.agent_key]={at:c.visited_at,by:c.visited_by||''}});VIS=v;
       render()})}
@@ -843,7 +846,7 @@ body.locked .top,body.locked .main{visibility:hidden}
   function saveEdit(key,e){
     if(!REMOTE){try{localStorage.setItem(EK,JSON.stringify(EDITS))}catch(_){}return Promise.resolve()}
     var req=e
-      ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed,lat:e.lat==null?null:e.lat,lon:e.lon==null?null:e.lon}])})
+      ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed,lat:e.lat==null?null:e.lat,lon:e.lon==null?null:e.lon,geo:e.geo||null}])})
       :sbReq('/rest/v1/agent_edits?agent_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
     return req.then(function(r){if(!r.ok)throw new Error('save')})}
   function setVisit(a,on){setMark(a.key,on)}
@@ -913,6 +916,8 @@ body.locked .top,body.locked .main{visibility:hidden}
     var cl=VIS['tel|'+a.key];
     var cb=pill('call'+(cl?' done':''),IC.call,cl?'דיברנו':'שיחה',cl?'שוחחנו בטלפון ב-'+dayStr(cl.at)+'. לחיצה לביטול':'סימון שיחה טלפונית עם '+a.name,function(){setCall(a,!cl)});
     cb.setAttribute('aria-pressed',cl?'true':'false');box.appendChild(cb);
+    var eb=pill('edit','<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>','','עריכת '+a.name,function(){openEditAgent(a)});
+    eb.querySelector('span').remove();box.appendChild(eb);
   }
   var cdlg=document.createElement('div');cdlg.className='dlg';cdlg.hidden=true;
   cdlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h3 id="ct"></h3><div class="cval" id="cv" dir="ltr"></div><div class="dbtn"><a class="pri btnlink" id="co" target="_blank" rel="noopener noreferrer"></a><button type="button" id="cc">העתקה</button></div><button type="button" class="cx" id="ce">עריכת מספר / מחיקת סוכן</button><div class="cnote">אם הקישור לא נפתח, אפשר להעתיק ולהדביק.</div><button type="button" class="cx" id="cx">סגירה</button></div>';
@@ -1140,36 +1145,87 @@ body.locked .top,body.locked .main{visibility:hidden}
     return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=il&accept-language=he&q='+encodeURIComponent(q+', ישראל')).then(function(r){return r.json()}).then(function(l){
       for(var i=0;i<l.length;i++){var la=+l[i].lat,lo=+l[i].lon;if(la>29.4&&la<33.45&&lo>34.2&&lo<35.95)return [Math.round(la*1e4)/1e4,Math.round(lo*1e4)/1e4]}
       return null}).catch(function(){return null})}
+  function resolveCities(str){
+    var parts=parseCities(str),geo={},p=Promise.resolve();
+    parts.forEach(function(c){if(idx[c]==null&&!GEOFAIL[c])p=p.then(function(){return geocode(c)}).then(function(co){if(co)geo[c]=co;else GEOFAIL[c]=1})});
+    return p.then(function(){return {city:parts.join(', '),geo:geo}})}
   var geoBusy=false;
   function geoFill(){
     if(geoBusy)return;var todo=[];
-    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed&&e.city&&e.lat==null&&idx[e.city]==null&&!GEOFAIL[e.city]&&todo.indexOf(e.city)<0)todo.push(e.city)});
+    Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(e.removed)return;var g=e.geo||{};if(e.lat!=null)return;parseCities(e.city).forEach(function(c){if(idx[c]==null&&!g[c]&&!GEOFAIL[c]&&todo.indexOf(c)<0)todo.push(c)})});
     if(!todo.length)return;geoBusy=true;
     (function next(){
       var c=todo.shift();if(!c){geoBusy=false;return}
       geocode(c).then(function(co){
         if(!co){GEOFAIL[c]=1;try{localStorage.setItem('agents-geo-fail-v1',JSON.stringify(GEOFAIL))}catch(_){}}
-        else Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed&&e.city===c&&e.lat==null){e.lat=co[0];e.lon=co[1];saveEdit(k,e).catch(function(){})}});
-        if(co){applyEdits();sync();render()}
+        else{Object.keys(EDITS).forEach(function(k){var e=EDITS[k];if(!e.removed&&parseCities(e.city).indexOf(c)>-1){e.geo=Object.assign({},e.geo||{});e.geo[c]=co;saveEdit(k,e).catch(function(){})}});applyEdits();sync();render()}
         setTimeout(next,1100)})})()}
   window.addEventListener('load',function(){setTimeout(geoFill,1500)});
   adlg.querySelector('#as').addEventListener('click',function(){
-    var n=an.value.replace(/\s+/g,' ').trim(),c=normCity(ac.value);
+    var n=an.value.replace(/\s+/g,' ').trim(),c=ac.value;
     function bad(m){ae.textContent=m;ae.className='err bad';an.focus()}
     if(!n)return bad('יש להקליד שם סוכן');
     if(n.length>100)return bad('השם ארוך מדי');
     if(/[<>]/.test(n)||/[<>]/.test(c))return bad('הטקסט מכיל תווים לא תקינים');
     if(c.length>60)return bad('שם העיר ארוך מדי');
     var k=n;if(byKey[k])return bad('סוכן בשם הזה כבר קיים');
-    var btn=this,go=function(co){
-    var prev=EDITS[k],e={name:n,city:c,removed:false};if(co){e.lat=co[0];e.lon=co[1]}EDITS[k]=e;applyEdits();
-    if(c&&idx[c]!=null){cur=idx[c];}else{cur=-2}
-    btn.disabled=false;btn.textContent='הוספה';
-    hl=byKey[k]||null;adlg.hidden=true;sync();render();sheetTo('half');
-    if(cur>-1)ensureVisible(cur);
-    saveEdit(k,e).then(function(){toast('הסוכן נוסף')}).catch(function(){if(prev)EDITS[k]=prev;else delete EDITS[k];applyEdits();sync();render();fail()})};
-    if(c&&idx[c]==null&&!GEOFAIL[c]){btn.disabled=true;btn.textContent='מאתר את המקום במפה…';geocode(c).then(function(co){if(!co){GEOFAIL[c]=1}go(co)})}else go(null);
+    var btn=this;btn.disabled=true;btn.textContent='שומר…';
+    resolveCities(ac.value).then(function(res){
+      var prev=EDITS[k],e={name:n,city:res.city,removed:false,geo:res.geo};EDITS[k]=e;applyEdits();
+      var first=parseCities(res.city)[0];cur=(first&&idx[first]!=null)?idx[first]:-2;
+      btn.disabled=false;btn.textContent='הוספה';
+      hl=byKey[k]||null;adlg.hidden=true;sync();render();sheetTo('half');if(cur>-1)ensureVisible(cur);
+      saveEdit(k,e).then(function(){toast('הסוכן נוסף')}).catch(function(){if(prev)EDITS[k]=prev;else delete EDITS[k];applyEdits();sync();render();fail()})})
   });
+
+  // עריכת סוכן: שם, עיר, מחיקה
+  var edlg=document.createElement('div');edlg.className='dlg';edlg.hidden=true;
+  edlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="et"><h3 id="et">עריכת סוכן</h3><label>שם הסוכן<input id="en" type="text" maxlength="100" autocomplete="off" style="text-align:right"></label><label>עיר או יישוב<input id="ec" type="text" maxlength="120" autocomplete="off" list="aclist" placeholder="אפשר כמה ערים, מופרדות בפסיק" style="text-align:right"></label><div class="err" id="ee" role="alert"></div><div class="dbtn"><button type="button" class="pri" id="es">שמירה</button><button type="button" id="ex">ביטול</button></div><button type="button" class="cx dang" id="ed">מחיקת הסוכן</button></div>';
+  document.body.appendChild(edlg);
+  var en=edlg.querySelector('#en'),ec=edlg.querySelector('#ec'),ee=edlg.querySelector('#ee'),es=edlg.querySelector('#es'),ed=edlg.querySelector('#ed'),eAgent=null,eArm=false;
+  function openEditAgent(a){
+    eAgent=a;eArm=false;ed.classList.remove('sure');ed.textContent='מחיקת הסוכן';es.disabled=false;es.textContent='שמירה';
+    var dl=adlg.querySelector('#aclist');dl.innerHTML='';
+    data.map(function(d){return d.name}).sort(function(x,y){return x.localeCompare(y,'he')}).forEach(function(n){var p=document.createElement('option');p.value=n;dl.appendChild(p)});
+    en.value=a.name;ec.value=(a.cities.concat(a.extra||[])).join(', ');ee.textContent='';ee.className='err';edlg.hidden=false;setTimeout(function(){en.focus()},30)}
+  function closeEA(){edlg.hidden=true;eAgent=null}
+  edlg.addEventListener('click',function(e){if(e.target===edlg)closeEA()});
+  edlg.addEventListener('keydown',function(e){if(e.key==='Escape')closeEA();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();es.click()}});
+  edlg.querySelector('#ex').addEventListener('click',closeEA);
+  function moveKey(from,to){
+    var ch=false;
+    [[from,to],['tel|'+from,'tel|'+to]].forEach(function(p){
+      if(VIS[p[0]]){VIS[p[1]]=VIS[p[0]];delete VIS[p[0]];ch=true;if(REMOTE)sbReq('/rest/v1/visits?agent_key=eq.'+encodeURIComponent(p[0]),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({agent_key:p[1]})})}});
+    if(CONT[from]){CONT[to]=CONT[from];delete CONT[from];if(REMOTE)sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(from),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({agent_name:to})})}
+    if(!REMOTE){try{localStorage.setItem(VK,JSON.stringify(VIS));localStorage.setItem(CK,JSON.stringify(CONT))}catch(_){}}}
+  es.addEventListener('click',function(){
+    if(!eAgent)return;
+    var n=en.value.replace(/\s+/g,' ').trim(),k=eAgent.key;
+    function bad(m){ee.textContent=m;ee.className='err bad';en.focus()}
+    if(!n)return bad('יש להקליד שם סוכן');
+    if(n.length>100)return bad('השם ארוך מדי');
+    if(/[<>]/.test(n)||/[<>]/.test(ec.value))return bad('הטקסט מכיל תווים לא תקינים');
+    if(n!==k&&byKey[n])return bad('כבר קיים סוכן בשם הזה');
+    es.disabled=true;es.textContent='שומר…';
+    resolveCities(ec.value).then(function(res){
+      var oldE=EDITS[k],e={name:n,city:res.city,removed:false,geo:res.geo},ops=[];
+      if(n===k){EDITS[k]=e;ops.push(saveEdit(k,e))}
+      else{
+        if(oldE&&!oldE.removed){delete EDITS[k];ops.push(saveEdit(k,null))}
+        else{EDITS[k]={name:k,city:'',removed:true};ops.push(saveEdit(k,EDITS[k]))}
+        EDITS[n]=e;ops.push(saveEdit(n,e));moveKey(k,n)}
+      applyEdits();hl=byKey[n]||null;closeEA();sync();render();
+      Promise.all(ops).then(function(){toast('נשמר')}).catch(function(){fail();if(REMOTE)loadAll()})})});
+  ed.addEventListener('click',function(){
+    if(!eAgent)return;
+    if(!eArm){eArm=true;ed.classList.add('sure');ed.textContent='לחצו שוב לאישור המחיקה';return}
+    var a=eAgent,k=a.key,pe0=EDITS[k],isAdded=pe0&&!pe0.removed,ne=isAdded?null:{name:a.name,city:'',removed:true};
+    if(ne)EDITS[k]=ne;else delete EDITS[k];
+    delete CONT[k];delete VIS[k];delete VIS['tel|'+k];applyEdits();closeEA();if(hl&&hl.key===k)hl=null;sync();render();
+    saveEdit(k,ne).then(function(){toast('הסוכן נמחק');
+      if(REMOTE){sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(k),{method:'DELETE'});sbReq('/rest/v1/visits?agent_key=in.('+encodeURIComponent('"'+k+'","tel|'+k+'"')+')',{method:'DELETE'})}
+      else{try{localStorage.setItem(CK,JSON.stringify(CONT));localStorage.setItem(VK,JSON.stringify(VIS))}catch(_){}}
+    }).catch(function(){fail();if(REMOTE)loadAll();else{if(pe0)EDITS[k]=pe0;else delete EDITS[k];applyEdits();sync();render()}})});
 
   // דוח חודשי: תצוגה, הורדה, שמירה בהיסטוריה ואיפוס הביקורים
   var rdlg=document.createElement('div');rdlg.className='dlg';rdlg.hidden=true;
