@@ -908,7 +908,6 @@ body.locked .top,body.locked .main{visibility:hidden}
     var vb=pill('vis'+(v?' done':''),CHK,v?'ביקרנו':'ביקור',v?'בוקר החודש ב-'+dayStr(v.at)+'. לחיצה לביטול':'סימון ביקור אצל '+a.name,function(){setVisit(a,!v)});
     vb.setAttribute('aria-pressed',v?'true':'false');
     box.appendChild(vb);
-    box.appendChild(pill('call'+(ph?'':' off'),IC.call,'שיחה',ph?'התקשרות אל '+a.name:'הוספת מספר טלפון ל-'+a.name,function(){ph?openContact(a,'tel',ph):openEdit(a)}));
   }
   var cdlg=document.createElement('div');cdlg.className='dlg';cdlg.hidden=true;
   cdlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h3 id="ct"></h3><div class="cval" id="cv" dir="ltr"></div><div class="dbtn"><a class="pri btnlink" id="co" target="_blank" rel="noopener noreferrer"></a><button type="button" id="cc">העתקה</button></div><button type="button" class="cx" id="ce">עריכת מספר / מחיקת סוכן</button><div class="cnote">אם הקישור לא נפתח, אפשר להעתיק ולהדביק.</div><button type="button" class="cx" id="cx">סגירה</button></div>';
@@ -940,7 +939,7 @@ body.locked .top,body.locked .main{visibility:hidden}
     editing=a;var c=CONT[a.key]||{};
     dlg.querySelector('#dt').textContent=dispName(a);
     dlg.querySelector('#dp').value=c.phone||'';
-    dd.textContent='מחיקת הסוכן';dd.classList.remove('sure');dArm=false;
+    dd.textContent='מחיקת הסוכן';dd.classList.remove('sure');dArm=false;dlg.querySelector('label').hidden=true;dlg.querySelector('#ds').hidden=true;dlg.querySelector('.cnote').hidden=true;dlg.querySelector('#dc').textContent='סגירה';
     tP=false;show(dp,pe,{ok:true},false);dlg.hidden=false;setTimeout(function(){dlg.querySelector('#dp').focus()},30)}
   dlg.addEventListener('click',function(e){if(e.target===dlg)closeEdit()});
   dlg.addEventListener('keydown',function(e){if(e.key==='Escape')closeEdit();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();dlg.querySelector('#ds').click()}});
@@ -1050,7 +1049,7 @@ body.locked .top,body.locked .main{visibility:hidden}
         var r=document.createElement('div');r.className='row'+(a===hl?' hl':'');r.style.setProperty('--i',Math.min(rowIdx++,14));
         var dn=dispName(a);
         r.innerHTML='<div class="av"></div><div class="info"><strong></strong><small></small></div><div class="acts"></div>';
-        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(a.extra&&a.extra.length&&!a.cities.length)st.push('עיר: '+a.extra.join(', '));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');r.classList.toggle('visited',!!vv);
+        var vv=VIS[a.key],oth=a.cities.filter(function(c){return c!==g.name}),st=[];if(vv)st.push('ביקרנו ב-'+dayStr(vv.at));if(a.extra&&a.extra.length&&!a.cities.length)st.push('עיר: '+a.extra.join(', '));if(oth.length)st.push('גם ב'+oth.join(', '));r.querySelector('small').textContent=st.join(' · ');var sn=r.querySelector('strong');sn.style.cursor='pointer';sn.addEventListener('click',function(e){e.stopPropagation();openEdit(a)});r.classList.toggle('visited',!!vv);
         r.querySelector('.av').textContent=initials(dn);
         r.querySelector('strong').textContent=dn;
         buildActs(r.querySelector('.acts'),a);
