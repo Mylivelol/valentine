@@ -273,13 +273,13 @@ body.locked .top,body.locked .main{visibility:hidden}
 .pill:hover{background:var(--accent-soft)}.pill:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .pill.vis svg{opacity:.35}
 .pill.vis.done{background:var(--accent);border-color:var(--accent);color:#fff}.pill.vis.done svg{opacity:1}
-.pill.call{color:#1f5fa8}.pill.call.off{opacity:.45}
+.pill.call{color:#1f5fa8}.pill.call svg{opacity:.5}.pill.call.done{background:#1f5fa8;border-color:#1f5fa8;color:#fff}.pill.call.done svg{opacity:1}
 .info small{display:block;font-size:12px;color:var(--accent);margin-top:1px}.info small:empty{display:none}
 .row.visited .av{background:var(--accent);color:#fff}
 .rep{width:min(100%,520px);max-height:88vh;display:flex;flex-direction:column}
 .rep .rsum{display:flex;gap:10px;margin:0 0 12px}
 .rep .rsum div{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:13px;color:var(--muted)}
-.rep .rsum b{display:block;font-size:24px;color:var(--accent)}.rep .rsum .no b{color:#b3261e}
+.rep .rsum b{display:block;font-size:24px;color:var(--accent)}.rep .rsum .no b{color:#b3261e}.rep .rsum .cl b{color:#1f5fa8}
 .rep .rlist{overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin-bottom:12px;flex:1;min-height:120px}
 .rep .rc{font-weight:700;color:var(--accent);margin:10px 0 2px;font-size:14px}
 .rep .ri{display:flex;gap:8px;font-size:14px;padding:3px 0}.rep .ri i{font-style:normal;width:18px;flex:none}.rep .ri.y i{color:var(--accent)}.rep .ri.n i{color:#b3261e}.rep .ri em{margin-inline-start:auto;font-style:normal;color:var(--muted);font-size:12px}
@@ -290,7 +290,7 @@ body.locked .top,body.locked .main{visibility:hidden}
 .rep h4{margin:12px 0 6px;font-size:14px;color:var(--muted)}
 .rep .hist button{display:block;width:100%;text-align:start;height:40px;border:1px solid var(--line);background:#fff;border-radius:8px;margin-bottom:6px;padding:0 12px;font-size:14px;cursor:pointer}
 @media (max-width:860px){.repbtn{height:36px;padding:0 10px;font-size:13px}.pill{min-width:0;padding:0 10px}}
-@media (max-width:380px){.pill{padding:0 8px;font-size:13px}.pill svg{display:none}.pill.vis.done svg{display:none}}
+@media (max-width:380px){.pill{padding:0 8px;font-size:13px;min-width:0}.pill svg{display:none}}
 
 .addrow{padding:8px 16px 0}
 .addag{width:100%;height:44px;border-radius:10px;border:1px dashed var(--accent);background:#fff;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
@@ -846,16 +846,18 @@ body.locked .top,body.locked .main{visibility:hidden}
       ?sbReq('/rest/v1/agent_edits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:key,name:e.name,city:e.city||'',removed:!!e.removed,lat:e.lat==null?null:e.lat,lon:e.lon==null?null:e.lon}])})
       :sbReq('/rest/v1/agent_edits?agent_key=eq.'+encodeURIComponent(key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
     return req.then(function(r){if(!r.ok)throw new Error('save')})}
-  function setVisit(a,on){
-    var prev=VIS[a.key];
-    if(on)VIS[a.key]={at:new Date().toISOString(),by:(SES&&SES.user)||''};else delete VIS[a.key];
+  function setVisit(a,on){setMark(a.key,on)}
+  function setCall(a,on){setMark('tel|'+a.key,on)}
+  function setMark(k,on){
+    var prev=VIS[k];
+    if(on)VIS[k]={at:new Date().toISOString(),by:(SES&&SES.user)||''};else delete VIS[k];
     render();
     if(!REMOTE){try{localStorage.setItem(VK,JSON.stringify(VIS))}catch(_){}return}
     var req=on
-      ?sbReq('/rest/v1/visits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:a.key,visited_at:VIS[a.key].at,visited_by:VIS[a.key].by}])})
-      :sbReq('/rest/v1/visits?agent_key=eq.'+encodeURIComponent(a.key),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+      ?sbReq('/rest/v1/visits?on_conflict=agent_key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{agent_key:k,visited_at:VIS[k].at,visited_by:VIS[k].by}])})
+      :sbReq('/rest/v1/visits?agent_key=eq.'+encodeURIComponent(k),{method:'DELETE',headers:{Prefer:'return=minimal'}});
     req.then(function(r){if(!r.ok)throw new Error('save')}).catch(function(){
-      if(prev)VIS[a.key]=prev;else delete VIS[a.key];render();fail()})}
+      if(prev)VIS[k]=prev;else delete VIS[k];render();fail()})}
   var repBtn=document.getElementById('repbtn');repBtn.hidden=REMOTE;
   var loginEl=document.getElementById('login'),logoutEl=document.getElementById('logout');
   function showLogin(msg){document.body.classList.add('locked');loginEl.hidden=false;document.getElementById('lerr').textContent=msg||'';setTimeout(function(){document.getElementById('lu').focus()},50)}
@@ -908,6 +910,9 @@ body.locked .top,body.locked .main{visibility:hidden}
     var vb=pill('vis'+(v?' done':''),CHK,v?'ביקרנו':'ביקור',v?'בוקר החודש ב-'+dayStr(v.at)+'. לחיצה לביטול':'סימון ביקור אצל '+a.name,function(){setVisit(a,!v)});
     vb.setAttribute('aria-pressed',v?'true':'false');
     box.appendChild(vb);
+    var cl=VIS['tel|'+a.key];
+    var cb=pill('call'+(cl?' done':''),IC.call,cl?'דיברנו':'שיחה',cl?'שוחחנו בטלפון ב-'+dayStr(cl.at)+'. לחיצה לביטול':'סימון שיחה טלפונית עם '+a.name,function(){setCall(a,!cl)});
+    cb.setAttribute('aria-pressed',cl?'true':'false');box.appendChild(cb);
   }
   var cdlg=document.createElement('div');cdlg.className='dlg';cdlg.hidden=true;
   cdlg.innerHTML='<div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h3 id="ct"></h3><div class="cval" id="cv" dir="ltr"></div><div class="dbtn"><a class="pri btnlink" id="co" target="_blank" rel="noopener noreferrer"></a><button type="button" id="cc">העתקה</button></div><button type="button" class="cx" id="ce">עריכת מספר / מחיקת סוכן</button><div class="cnote">אם הקישור לא נפתח, אפשר להעתיק ולהדביק.</div><button type="button" class="cx" id="cx">סגירה</button></div>';
@@ -993,10 +998,10 @@ body.locked .top,body.locked .main{visibility:hidden}
     var a=editing,k=a.key,pe0=EDITS[k],pc=CONT[k],pv=VIS[k],isAdded=pe0&&!pe0.removed;
     var ne=isAdded?null:{name:a.name,city:a.city||'',removed:true};
     if(ne)EDITS[k]=ne;else delete EDITS[k];
-    delete CONT[k];delete VIS[k];applyEdits();closeEdit();if(hl&&hl.key===k)hl=null;sync();render();
+    delete CONT[k];delete VIS[k];delete VIS['tel|'+k];applyEdits();closeEdit();if(hl&&hl.key===k)hl=null;sync();render();
     function undo(){if(pe0)EDITS[k]=pe0;else delete EDITS[k];if(pc)CONT[k]=pc;if(pv)VIS[k]=pv;applyEdits();sync();render()}
     saveEdit(k,ne).then(function(){toast('הסוכן נמחק');
-      if(REMOTE){sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(k),{method:'DELETE'});sbReq('/rest/v1/visits?agent_key=eq.'+encodeURIComponent(k),{method:'DELETE'})}
+      if(REMOTE){sbReq('/rest/v1/contacts?agent_name=eq.'+encodeURIComponent(k),{method:'DELETE'});sbReq('/rest/v1/visits?agent_key=in.('+encodeURIComponent('"'+k+'","tel|'+k+'"')+')',{method:'DELETE'})}
       else{try{localStorage.setItem(CK,JSON.stringify(CONT));localStorage.setItem(VK,JSON.stringify(VIS))}catch(_){}}
     }).catch(function(){undo();fail()})});
   dp.addEventListener('input',function(){dp.value=dp.value.replace(/[^\d+\-\s().]/g,'');if(tP)show(dp,pe,checkPhone(dp.value),true)});
@@ -1168,23 +1173,24 @@ body.locked .top,body.locked .main{visibility:hidden}
 
   // דוח חודשי: תצוגה, הורדה, שמירה בהיסטוריה ואיפוס הביקורים
   var rdlg=document.createElement('div');rdlg.className='dlg';rdlg.hidden=true;
-  rdlg.innerHTML='<div class="dbox rep" role="dialog" aria-modal="true" aria-labelledby="rt"><h3 id="rt"></h3><div class="rsum"><div><b id="rv">0</b>ביקרנו</div><div class="no"><b id="rn">0</b>לא ביקרנו</div></div><div class="rlist" id="rl"></div><div class="rbtns"><button type="button" class="pri" id="rd">הורדת הדוח (Excel)</button><button type="button" id="rcp">העתקת הדוח</button><button type="button" class="danger" id="rr">סיום חודש ואיפוס ביקורים</button><button type="button" id="rx">סגירה</button></div><div class="cnote" id="rnote">האיפוס שומר את הדוח בהיסטוריה ומנקה את כל סימוני הביקור.</div><div id="rh"></div></div>';
+  rdlg.innerHTML='<div class="dbox rep" role="dialog" aria-modal="true" aria-labelledby="rt"><h3 id="rt"></h3><div class="rsum"><div><b id="rv">0</b>ביקרנו</div><div class="no"><b id="rn">0</b>לא ביקרנו</div><div class="cl"><b id="rc">0</b>שוחחנו</div></div><div class="rlist" id="rl"></div><div class="rbtns"><button type="button" class="pri" id="rd">הורדת הדוח (Excel)</button><button type="button" id="rcp">העתקת הדוח</button><button type="button" class="danger" id="rr">סיום חודש ואיפוס ביקורים</button><button type="button" id="rx">סגירה</button></div><div class="cnote" id="rnote">האיפוס שומר את הדוח בהיסטוריה ומנקה את כל סימוני הביקור.</div><div id="rh"></div></div>';
   document.body.appendChild(rdlg);
   function monthLabel(d){try{return (d||new Date()).toLocaleDateString('he-IL',{month:'long',year:'numeric'})}catch(_){return ''}}
   function buildReport(){
     var vis=[],miss=[],L=allAgents().map(function(x){return {a:x,c:x.cities.length?x.cities.join(' / '):(x.extra&&x.extra.length?x.extra.join(' / '):UN.name),g:x.cities[0]||'\uffff'}});
     L.sort(function(x,y){return x.g===y.g?x.a.name.localeCompare(y.a.name,'he'):x.g.localeCompare(y.g,'he')});
-    L.forEach(function(o){var v=VIS[o.a.key];if(v)vis.push({city:o.c,name:o.a.name,at:v.at,by:v.by});else miss.push({city:o.c,name:o.a.name})});
+    L.forEach(function(o){var v=VIS[o.a.key],t=VIS['tel|'+o.a.key],cl=!!t;if(v)vis.push({city:o.c,name:o.a.name,at:v.at,by:v.by,call:cl});else miss.push({city:o.c,name:o.a.name,call:cl})});
     return {label:monthLabel(),at:new Date().toISOString(),visited:vis,missed:miss}}
   function repText(r){
-    var L=['דוח ביקורי סוכנים - '+r.label,'ביקרנו: '+r.visited.length+' | לא ביקרנו: '+r.missed.length,'','ביקרנו:'];
-    r.visited.forEach(function(x){L.push('  '+x.city+' - '+x.name+(x.at?' ('+dayStr(x.at)+')':''))});
-    L.push('','לא ביקרנו:');r.missed.forEach(function(x){L.push('  '+x.city+' - '+x.name)});return L.join('\n')}
+    var L=['דוח ביקורי סוכנים - '+r.label,'ביקרנו: '+r.visited.length+' | לא ביקרנו: '+r.missed.length+' | שוחחנו בטלפון: '+callN(r),'','ביקרנו:'];
+    r.visited.forEach(function(x){L.push('  '+x.city+' - '+x.name+(x.at?' ('+dayStr(x.at)+')':'')+(x.call?' [שוחחנו]':''))});
+    L.push('','לא ביקרנו:');r.missed.forEach(function(x){L.push('  '+x.city+' - '+x.name+(x.call?' [שוחחנו]':''))});return L.join('\n')}
+  function callN(r){var n=0;r.visited.concat(r.missed).forEach(function(x){if(x.call)n++});return n}
   function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
   function repCSV(r){
-    var L=[['עיר','סוכן','סטטוס','תאריך ביקור']];
-    r.visited.forEach(function(x){L.push([x.city,x.name,'ביקרנו',x.at?new Date(x.at).toLocaleDateString('he-IL'):''])});
-    r.missed.forEach(function(x){L.push([x.city,x.name,'לא ביקרנו',''])});
+    var L=[['עיר','סוכן','סטטוס','תאריך ביקור','שיחה טלפונית']];
+    r.visited.forEach(function(x){L.push([x.city,x.name,'ביקרנו',x.at?new Date(x.at).toLocaleDateString('he-IL'):'',x.call?'שוחחנו':''])});
+    r.missed.forEach(function(x){L.push([x.city,x.name,'לא ביקרנו','',x.call?'שוחחנו':''])});
     return '﻿'+L.map(function(l){return l.map(csvCell).join(',')}).join('\r\n')}
   function download(r){
     var name='דוח ביקורי סוכנים '+r.label.replace(/\s+/g,' ')+'.csv';
@@ -1195,14 +1201,14 @@ body.locked .top,body.locked .main{visibility:hidden}
     curRep=r;armed=false;rr.className='danger';rr.textContent='סיום חודש ואיפוס ביקורים';rr.hidden=!!hist;
     rdlg.querySelector('#rnote').hidden=!!hist;
     rdlg.querySelector('#rt').textContent='דוח ביקורים - '+r.label;
-    rdlg.querySelector('#rv').textContent=r.visited.length;rdlg.querySelector('#rn').textContent=r.missed.length;
+    rdlg.querySelector('#rv').textContent=r.visited.length;rdlg.querySelector('#rn').textContent=r.missed.length;rdlg.querySelector('#rc').textContent=callN(r);
     var box=rdlg.querySelector('#rl');box.innerHTML='';
     function sec(title,arr,cls,mark){
       if(!arr.length)return;var h=document.createElement('div');h.className='rc';h.textContent=title+' ('+arr.length+')';box.appendChild(h);
       var last='';arr.forEach(function(x){
         if(x.city!==last){last=x.city;var c=document.createElement('div');c.style.cssText='font-size:12px;color:var(--muted);margin-top:6px';c.textContent=x.city;box.appendChild(c)}
         var d=document.createElement('div');d.className='ri '+cls;d.innerHTML='<i>'+mark+'</i><span></span><em></em>';
-        d.querySelector('span').textContent=x.name;d.querySelector('em').textContent=x.at?dayStr(x.at):'';box.appendChild(d)})}
+        d.querySelector('span').textContent=x.name+(x.call?' ☎':'');d.querySelector('em').textContent=x.at?dayStr(x.at):'';box.appendChild(d)})}
     sec('ביקרנו',r.visited,'y','✓');sec('לא ביקרנו',r.missed,'n','✗');
     rdlg.hidden=false}
   function loadHist(){
